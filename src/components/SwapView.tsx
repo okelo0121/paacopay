@@ -1,0 +1,217 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowUpDown, CheckCircle2, ExternalLink } from 'lucide-react'
+import { useState } from 'react'
+import { Banner, Row } from '@/components/ui/primitives'
+import { CtaButton, ScreenHeader } from '@/components/ui/ScreenParts'
+import { BigAmount } from '@/components/ui/BigAmount'
+import { TokenPicker, type PickerOption } from '@/components/ui/TokenPicker'
+import { useDebounced } from '@/hooks/useDebounced'
+import { useTokenBalance } from '@/hooks/useTokenBalance'
+import { displayUsdc } from '@/hooks/useUsdcBalance'
+import {
+  SLIPPAGE_BPS,
+  SWAP_TOKENS,
+  describeSwapError,
+  estimateSwap,
+  executeSwap,
+  validateSwap,
+  type SwapOutcome,
+  type SwapToken,
+} from '@/lib/swap'
+import { describeWalletError } from '@/lib/wallet'
+import { trimDecimals } from '@/lib/money-format'
+import { useSession } from '@/state/session'
+import { ValidationError } from '../../server/validate'
+
+const TOKEN_OPTIONS: Record<SwapToken, PickerOption> = {
+  USDC: { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca' },
+  EURC: { id: 'EURC', label: 'EURC', sublabel: 'Arc Testnet', color: '#1b4fd1' },
+}
+const OPTIONS = SWAP_TOKENS.map((token) => TOKEN_OPTIONS[token])
+
+export function SwapView({ onBack }: { onBack: () => void }) {
+  const { profile, wallet, unlock, addActivity } = useSession()
+  const queryClient = useQueryClient()
+  const [tokenIn, setTokenIn] = useState<SwapToken>('USDC')
+  const [tokenOut, setTokenOut] = useState<SwapToken>('EURC')
+  const [amount, setAmount] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<SwapOutcome | null>(null)
+
+  const address = profile?.address
+  const balanceIn = useTokenBalance(address, tokenIn)
+  const balanceOut = useTokenBalance(address, tokenOut)
+  const debounced = useDebounced(amount)
+
+  let validationMessage: string | null = null
+  let validAmount = false
+  if (amount) {
+    try {
+      validateSwap({ tokenIn, tokenOut, amount }, balanceIn.raw)
+      validAmount = true
+    } catch (caught) {
+      validationMessage = caught instanceof ValidationError ? caught.message : 'Enter a valid amount.'
+    }
+  }
+
+  const quote = useQuery({
+    queryKey: ['swap-quote', address, tokenIn, tokenOut, debounced],
+    queryFn: () => estimateSwap(address as string, { tokenIn, tokenOut, amount: debounced }),
+    enabled: Boolean(address) && validAmount && debounced === amount,
+    retry: 0,
+    staleTime: 15_000,
+  })
+  const quoteReady = validAmount && debounced === amount && quote.data !== undefined && !quote.isFetching
+  const quoteError = quote.isError ? (describeSwapError(quote.error) ?? 'Could not get a quote. Try again in a moment.') : null
+
+  const flip = () => {
+    setTokenIn(tokenOut)
+    setTokenOut(tokenIn)
+    setAmount('')
+  }
+  const pickIn = (id: string) => {
+    const next = id as SwapToken
+    if (next === tokenOut) setTokenOut(tokenIn)
+    setTokenIn(next)
+  }
+  const pickOut = (id: string) => {
+    const next = id as SwapToken
+    if (next === tokenIn) setTokenIn(tokenOut)
+    setTokenOut(next)
+  }
+
+  const swap = async () => {
+    setError(null)
+    setPending(true)
+    try {
+      const signer = wallet ?? (await unlock())
+      if (!signer) return
+      const result = await executeSwap(signer, { tokenIn, tokenOut, amount })
+      setOutcome(result)
+      addActivity({ kind: 'swap', amount, label: `Swapped ${tokenIn} to ${tokenOut}`, txHash: result.txHash })
+      void queryClient.invalidateQueries({ queryKey: ['token-balance'] })
+      void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
+    } catch (caught) {
+      setError(describeSwapError(caught) ?? describeWalletError(caught))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const reset = () => {
+    setOutcome(null)
+    setAmount('')
+    setError(null)
+  }
+
+  let cta = 'Enter amount'
+  if (pending) cta = 'Swapping...'
+  else if (validationMessage) cta = validationMessage
+  else if (validAmount && quote.isFetching) cta = 'Getting quote...'
+  else if (quoteReady) cta = `Swap ${amount} ${tokenIn}`
+
+  const q = quote.data
+
+  if (outcome) {
+    return (
+      <div className="space-y-5">
+        <ScreenHeader title="Swap" onBack={onBack} />
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <CheckCircle2 className="size-12" style={{ color: 'var(--success)' }} aria-hidden />
+          <p className="headline text-3xl">Swapped</p>
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            {amount} {tokenIn} for {outcome.amountOut ? `${trimDecimals(outcome.amountOut)} ${tokenOut}` : tokenOut}. No gas was charged.
+          </p>
+          <a
+            href={outcome.explorerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
+            style={{ color: 'var(--accent-hover)' }}
+          >
+            View on explorer <ExternalLink className="size-4" aria-hidden />
+          </a>
+        </div>
+        <CtaButton label="Swap again" onClick={reset} enabled />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      <ScreenHeader title="Swap" onBack={onBack} />
+
+      <section aria-label="You swap" className="space-y-1">
+        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
+          You swap
+        </p>
+        <div className="flex items-center gap-3">
+          <BigAmount value={amount} onChange={setAmount} label={`Amount of ${tokenIn} to swap`} />
+          <TokenPicker value={TOKEN_OPTIONS[tokenIn]} options={OPTIONS} onChange={pickIn} ariaLabel="Token to swap" />
+        </div>
+        <div className="flex justify-end">
+          <button
+            disabled={balanceIn.formatted === undefined}
+            onClick={() => balanceIn.formatted && setAmount(trimDecimals(balanceIn.formatted))}
+            className="min-h-9 text-sm font-semibold disabled:opacity-40"
+          >
+            MAX <span style={{ color: 'var(--subtle)' }}>{balanceIn.formatted === undefined ? '0' : displayUsdc(balanceIn.formatted)}</span>
+          </button>
+        </div>
+      </section>
+
+      <div className="relative flex items-center">
+        <div className="h-px flex-1 bg-black/10" />
+        <button
+          onClick={flip}
+          aria-label="Flip tokens"
+          className="mx-3 flex size-11 items-center justify-center rounded-full bg-[#f1f1f1] hover:bg-[#e6e6e6]"
+        >
+          <ArrowUpDown className="size-4" aria-hidden />
+        </button>
+        <div className="h-px flex-1 bg-black/10" />
+      </div>
+
+      <section aria-label="You receive" className="space-y-1">
+        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
+          You receive
+        </p>
+        <div className="flex items-center gap-3">
+          <BigAmount
+            value={quoteReady && q ? trimDecimals(q.estimatedOut) : ''}
+            label={`Estimated ${tokenOut} to receive`}
+            readOnly
+          />
+          <TokenPicker value={TOKEN_OPTIONS[tokenOut]} options={OPTIONS} onChange={pickOut} ariaLabel="Token to receive" />
+        </div>
+        <p className="text-right text-sm" style={{ color: 'var(--subtle)' }}>
+          Balance: {balanceOut.formatted === undefined ? '0' : displayUsdc(balanceOut.formatted)}
+        </p>
+      </section>
+
+      <section className="rounded-2xl bg-[#f5f5f5] p-4" aria-label="Swap details">
+        <Row
+          label="Rate"
+          value={quoteReady && q?.rate ? `1 ${tokenIn} ≈ ${q.rate.toFixed(4)} ${tokenOut}` : '—'}
+        />
+        <Row label="Slippage" value={`${SLIPPAGE_BPS / 100}%`} />
+        <Row label="Minimum received" value={quoteReady && q?.minOut ? `${trimDecimals(q.minOut)} ${tokenOut}` : '—'} />
+        <Row
+          label="Swap fee"
+          value={quoteReady && q?.providerFee ? `${trimDecimals(q.providerFee.amount, 6)} ${q.providerFee.token}` : '—'}
+        />
+        <Row label="Network fee" value="Sponsored (free)" />
+      </section>
+
+      {quoteError && <Banner tone="warn">{quoteError}</Banner>}
+      {error && <Banner tone="error">{error}</Banner>}
+      <p className="text-xs text-pretty" style={{ color: 'var(--muted)' }}>
+        Testnet only. Swaps are routed through a third-party aggregator{q?.provider ? ` (${q.provider})` : ''}, whose terms apply. Rates can move
+        before the swap completes. Not investment advice.
+      </p>
+
+      <CtaButton label={cta} onClick={() => void swap()} enabled={quoteReady} loading={pending} />
+    </div>
+  )
+}

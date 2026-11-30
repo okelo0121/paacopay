@@ -62,7 +62,7 @@ function renderEarn() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <Earn />
+      <Earn onDeposit={() => undefined} onWithdraw={() => undefined} />
     </QueryClientProvider>,
   )
 }

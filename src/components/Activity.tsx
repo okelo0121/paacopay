@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, ExternalLink, PiggyBank } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ExternalLink, PiggyBank, Waypoints } from 'lucide-react'
 import { explorerTxUrl } from '@/lib/wallet'
 import { useSession, type ActivityItem } from '@/state/session'
 
@@ -6,15 +6,17 @@ const ICONS = {
   send: ArrowUpRight,
   deposit: PiggyBank,
   withdraw: ArrowDownLeft,
+  swap: ArrowLeftRight,
+  bridge: Waypoints,
 } as const
 
-const TITLES = { send: 'Sent', deposit: 'Deposited', withdraw: 'Withdrew' } as const
+const TITLES = { send: 'Sent', deposit: 'Deposited', withdraw: 'Withdrew', swap: 'Swapped', bridge: 'Bridged' } as const
 
 function ActivityRow({ item }: { item: ActivityItem }) {
   const Icon = ICONS[item.kind]
   return (
     <li className="flex items-center gap-3 py-3">
-      <span className="glass-inner flex size-9 shrink-0 items-center justify-center rounded-full">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f1f1f1]">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
@@ -41,7 +43,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 export function Activity() {
   const { activity } = useSession()
   return (
-    <section className="glass-card rounded-3xl p-5">
+    <section aria-label="Recent activity">
       <h2 className="display text-base font-bold">Recent activity</h2>
       {activity.length === 0 ? (
         <p className="mt-3 text-sm text-pretty" style={{ color: 'var(--muted)' }}>

@@ -17,11 +17,11 @@ export function Button({ variant = 'primary', loading, full, className, children
       {...rest}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold transition-all',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all',
         'active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40',
         full && 'w-full',
         variant === 'primary' && 'text-white hover:brightness-110',
-        variant === 'ghost' && 'glass-pill hover:bg-white/80',
+        variant === 'ghost' && 'glass-pill hover:bg-black/10',
         variant === 'danger' && 'text-white hover:brightness-110',
         className,
       )}
@@ -65,21 +65,16 @@ export function Sheet({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl"
-            style={{
-              background: 'rgba(255,255,255,0.92)',
-              backdropFilter: 'blur(40px) saturate(200%)',
-              WebkitBackdropFilter: 'blur(40px) saturate(200%)',
-            }}
+            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px]"
+            style={{ background: '#fff' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="spectral h-1" />
             <div className="flex items-center justify-between px-5 pb-1 pt-4">
-              <h2 className="display text-lg font-bold">{title}</h2>
+              <h2 className="headline text-xl">{title}</h2>
               <button
                 onClick={onClose}
                 aria-label="Close"
@@ -106,10 +101,10 @@ export function Banner({
   className?: string
 }) {
   const colors = {
-    info: { bg: 'rgba(16,97,166,0.08)', fg: 'var(--accent-hover)' },
-    warn: { bg: 'rgba(255,205,131,0.28)', fg: 'var(--warn)' },
-    error: { bg: 'rgba(186,43,76,0.09)', fg: 'var(--danger)' },
-    success: { bg: 'rgba(26,128,71,0.1)', fg: 'var(--success)' },
+    info: { bg: '#f1f1f1', fg: 'var(--ink-2)' },
+    warn: { bg: '#fff3d6', fg: 'var(--warn)' },
+    error: { bg: '#ffe9ea', fg: 'var(--danger)' },
+    success: { bg: '#e3f6e8', fg: 'var(--success)' },
   }[tone]
   return (
     <div

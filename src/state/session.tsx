@@ -13,7 +13,7 @@ export type SessionStatus = 'loading' | 'signedOut' | 'locked' | 'ready'
 
 export interface ActivityItem {
   id: string
-  kind: 'send' | 'deposit' | 'withdraw'
+  kind: 'send' | 'deposit' | 'withdraw' | 'swap' | 'bridge'
   amount: string
   label: string
   txHash: string

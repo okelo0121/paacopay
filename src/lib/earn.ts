@@ -1,5 +1,6 @@
 import { buildTxExplorerUrl } from '@/onchain-facts'
-import { ARC_TESTNET_ID, createWalletProvider, getAdapterPublicClient, type Wallet } from './wallet'
+import { createWalletAdapter } from './adapters'
+import { ARC_TESTNET_ID, type Wallet } from './wallet'
 
 export interface EarnTxResult {
   txHash: string
@@ -17,14 +18,7 @@ export interface EarnTxResult {
  * user operation (one passkey prompt, no gas).
  */
 async function createExecutor(wallet: Wallet) {
-  const [{ EarnKit, EarnChain }, { createViemAdapterFromProvider }] = await Promise.all([
-    import('@circle-fin/earn-kit'),
-    import('@circle-fin/adapter-viem-v2'),
-  ])
-  const adapter = await createViemAdapterFromProvider({
-    provider: createWalletProvider(wallet),
-    getPublicClient: getAdapterPublicClient,
-  })
+  const [{ EarnKit, EarnChain }, adapter] = await Promise.all([import('@circle-fin/earn-kit'), createWalletAdapter(wallet)])
   return { kit: new EarnKit(), from: { adapter, chain: EarnChain.Arc_Testnet } }
 }
 

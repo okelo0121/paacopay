@@ -1,4 +1,4 @@
-# SimpleSave
+# paaco pay
 
 A testnet consumer payment app on Arc Testnet with a built-in yield feature. Sign in with a phone number and a passkey, get a wallet automatically, send USDC without paying gas, and save USDC in Morpho-powered vaults through Circle Earn Kit.
 
@@ -15,11 +15,18 @@ Built with [Arc Studio](https://studio.arc.io)
 
 The phone number is an unverified account label. Your passkey is what protects the wallet.
 
+## Swap and Bridge
+
+- **Swap** USDC and EURC on Arc Testnet. You see an estimate (rate, minimum received, fees) before you confirm. Swaps are routed through a third-party aggregator and can fail if no route exists.
+- **Bridge** USDC from Arc Testnet to Base Sepolia or Ethereum Sepolia. Enter a recipient address you control on the destination network. Circle delivers the USDC there, and the forwarding fee is shown before you confirm. A transfer that stops partway can be resumed.
+- Network fees on Arc Testnet are sponsored for both. Both are testnet only and keyless in the browser.
+
 ## Tech stack
 
 - React 18, Vite, TypeScript, Tailwind CSS
 - Circle Modular Wallets (passkey smart accounts, gas sponsored by Circle)
 - Circle Earn Kit (`@circle-fin/earn-kit`) for vault discovery, quotes, deposits, withdrawals
+- Circle App Kit (`@circle-fin/app-kit`) for swap and bridge
 - Hono API server (Bun), Vitest for tests
 
 ## Development
@@ -50,6 +57,7 @@ Set these in `.env` (never commit it).
 | `VITE_CLIENT_URL` | Browser | Modular Wallets endpoint. Default: `https://modular-sdk.circle.com/v1/rpc/w3s/buidl` |
 | `VITE_API_BASE_URL` | Browser | Optional. Absolute URL of the API when it is hosted on a different origin than the web app. Leave empty to use `/api` on the same origin. |
 | `SESSION_SECRET` | Server only | Random string (16+ characters) used to sign session cookies. |
+| `VITE_ARC_TESTNET_EURC_ADDRESS` | Browser | EURC token address on Arc Testnet, used to show EURC balances on the Swap screen. Public value. |
 | `CIRCLE_API_KEY` | Server only | Optional. Raises Earn rate limits. Earn works without it. Never prefix with `VITE_`. |
 | `ALLOWED_ORIGINS` | Server only | Optional. Comma-separated frontend origins allowed to call the API with cookies. Default: `https://pay.paaco.xyz`. |
 | `COOKIE_SAME_SITE` | Server only | Optional. `Lax` (default) works when the API is on the same site as the app (for example `api.paaco.xyz` and `pay.paaco.xyz`). Use `None` only for a different site. |

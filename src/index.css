@@ -3,21 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --bg-gradient: linear-gradient(180deg, #f9f9fc 0%, #fffcf7 52%, #fbf7f2 100%);
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-strong: rgba(255, 255, 255, 0.9);
-  --surface-muted: #f5f5f8;
-  --ink: #122d45;
-  --ink-2: #334155;
-  --muted: #6b6580;
-  --subtle: #8a849c;
-  --border: rgba(18, 45, 69, 0.12);
-  --accent: #122d45;
-  --accent-hover: #1061a6;
-  --focus: #85b1ed;
-  --success: #1a8047;
-  --danger: #ba2b4c;
-  --warn: #8a5a00;
+  --page: #f3f3f3;
+  --surface-muted: #f5f5f5;
+  --ink: #0b0b0b;
+  --ink-2: #2b2b2b;
+  --muted: #6f6f76;
+  --subtle: #a3a3aa;
+  --accent: #0b0b0b;
+  --accent-hover: #e0242c;
+  --red: #ff3b3b;
+  --red-deep: #e22b33;
+  --focus: #ff3b3b;
+  --success: #1a8a3a;
+  --danger: #c4162a;
+  --warn: #7a5200;
 }
 
 * {
@@ -29,7 +28,7 @@ body {
   font-family: 'DM Sans', sans-serif;
   min-height: 100dvh;
   color: var(--ink);
-  background: #fbf9f6;
+  background: var(--page);
 }
 
 .display {
@@ -37,37 +36,38 @@ body {
   letter-spacing: -0.03em;
 }
 
+.headline {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+
 .mono {
   font-family: 'JetBrains Mono', Menlo, monospace;
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.64);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow: 0 8px 32px rgba(18, 45, 69, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: #fff;
+  border-radius: 28px;
 }
 
 .glass-inner {
-  background: rgba(255, 255, 255, 0.46);
-  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: var(--surface-muted);
+  border: 0;
 }
 
 .glass-pill {
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.66);
-}
-
-.spectral {
-  background: linear-gradient(90deg, #5fbeff, #af8ff4, #f05c6b, #ffcd83, #7ef1b3);
+  background: #efefef;
+  border: 0;
 }
 
 input:focus-visible,
 button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
