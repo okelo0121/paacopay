@@ -1,0 +1,141 @@
+import {
+  WebAuthnMode,
+  encodeTransfer,
+  toCircleSmartAccount,
+  toModularTransport,
+  toPasskeyTransport,
+  toWebAuthnCredential,
+} from '@circle-fin/modular-wallets-core'
+import { createPublicClient, http, parseAbi, type Hex, type PublicClient } from 'viem'
+import { createBundlerClient, toWebAuthnAccount } from 'viem/account-abstraction'
+import { arcTestnet } from 'viem/chains'
+import { buildTxExplorerUrl, getUsdc, requireChain } from '@/onchain-facts'
+import { parseUsdc } from '@/onchain-money'
+import { createSmartAccountProvider } from './eip5792-shim'
+
+export const ARC_TESTNET_ID = arcTestnet.id
+
+const clientKey = import.meta.env.VITE_CLIENT_KEY as string | undefined
+const clientUrl = import.meta.env.VITE_CLIENT_URL as string | undefined
+
+export function isWalletConfigured(): boolean {
+  return Boolean(clientKey && clientUrl)
+}
+
+function requireConfig(): { clientKey: string; clientUrl: string } {
+  if (!clientKey || !clientUrl) {
+    throw new Error('Modular Wallets is not configured. Add VITE_CLIENT_KEY to .env and restart the dev server.')
+  }
+  return { clientKey, clientUrl }
+}
+
+export const usdcAddress = (): Hex => {
+  const usdc = getUsdc(ARC_TESTNET_ID)
+  if (!usdc) throw new Error('USDC address for Arc Testnet is missing from onchain-facts.')
+  return usdc.address as Hex
+}
+
+let readClient: PublicClient | undefined
+/** Plain RPC client for balance and receipt reads (not the Circle transport). */
+export function getReadClient(): PublicClient {
+  readClient ??= createPublicClient({
+    chain: arcTestnet,
+    transport: http(requireChain(ARC_TESTNET_ID).rpcUrls[0]),
+  })
+  return readClient
+}
+
+export interface Wallet {
+  address: Hex
+  bundlerClient: ReturnType<typeof createBundlerClient>
+}
+
+async function buildWallet(credential: Awaited<ReturnType<typeof toWebAuthnCredential>>): Promise<Wallet> {
+  const config = requireConfig()
+  const transport = toModularTransport(`${config.clientUrl}/arcTestnet`, config.clientKey)
+  const client = createPublicClient({ chain: arcTestnet, transport })
+  const account = await toCircleSmartAccount({ client, owner: toWebAuthnAccount({ credential }) })
+  const bundlerClient = createBundlerClient({ account, chain: arcTestnet, transport })
+  return { address: account.address, bundlerClient }
+}
+
+/** Registers a new passkey (username = phone number label) and derives its smart account. */
+export async function registerPasskeyWallet(username: string): Promise<Wallet> {
+  const config = requireConfig()
+  const credential = await toWebAuthnCredential({
+    transport: toPasskeyTransport(config.clientUrl, config.clientKey),
+    mode: WebAuthnMode.Register,
+    username,
+  })
+  return buildWallet(credential)
+}
+
+/** Prompts for an existing passkey and derives its smart account. */
+export async function loginPasskeyWallet(): Promise<Wallet> {
+  const config = requireConfig()
+  const credential = await toWebAuthnCredential({
+    transport: toPasskeyTransport(config.clientUrl, config.clientKey),
+    mode: WebAuthnMode.Login,
+  })
+  return buildWallet(credential)
+}
+
+const erc20Abi = parseAbi(['function balanceOf(address owner) view returns (uint256)'])
+
+/** USDC balance in the 6-decimal ERC-20 view (the same pool that pays gas on Arc). */
+export async function getUsdcBalance(address: Hex): Promise<bigint> {
+  return getReadClient().readContract({
+    address: usdcAddress(),
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [address],
+  })
+}
+
+export interface SendResult {
+  txHash: Hex
+  userOpHash: Hex
+}
+
+/** Gasless USDC transfer: one sponsored user operation signed with the passkey. */
+export async function sendUsdc(wallet: Wallet, to: Hex, amount: string): Promise<SendResult> {
+  const value = parseUsdc(amount)
+  if (value <= 0n) throw new Error('Amount must be greater than zero.')
+  const userOpHash = await wallet.bundlerClient.sendUserOperation({
+    calls: [encodeTransfer(to, usdcAddress(), value)],
+    paymaster: true,
+  })
+  const { success, receipt } = await wallet.bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
+  if (!success) throw new Error('The transfer was reverted onchain.')
+  return { txHash: receipt.transactionHash, userOpHash }
+}
+
+/** EIP-1193 provider for Earn Kit: batches approve + deposit into one sponsored user operation. */
+export function createWalletProvider(wallet: Wallet) {
+  const read = getReadClient()
+  return createSmartAccountProvider({
+    address: wallet.address,
+    chainId: ARC_TESTNET_ID,
+    bundler: wallet.bundlerClient,
+    forward: (req) => read.request(req as never),
+  })
+}
+
+export const explorerTxUrl = (txHash: string) => buildTxExplorerUrl(ARC_TESTNET_ID, txHash)
+
+/** Turns passkey, paymaster and bundler errors into plain language. */
+export function describeWalletError(error: unknown): string {
+  const name = error instanceof Error ? error.name : ''
+  const message = error instanceof Error ? error.message : String(error)
+  if (name === 'NotAllowedError') return 'The passkey prompt was cancelled or timed out. Try again.'
+  if (name === 'SecurityError') {
+    return 'This passkey is bound to a different domain. Check the Passkey Domain in Circle Console matches this preview hostname.'
+  }
+  if (name === 'InvalidStateError') return 'A passkey already exists for this device. Use "Sign in with passkey" instead.'
+  if (/155203|155505/.test(message)) return 'Your wallet is still being set up. Wait a few seconds and try again.'
+  if (/AA21/.test(message)) return 'The wallet could not cover the fee. Sponsorship may be unavailable: check the Gas Station policy.'
+  if (/AA33|paymaster/i.test(message)) return 'Gas sponsorship was rejected. Check that a Gas Station policy is active for Arc Testnet.'
+  if (/insufficient|exceeds balance|transfer amount exceeds/i.test(message)) return 'Not enough USDC in your wallet for this amount.'
+  if (/user rejected|denied/i.test(message)) return 'The request was rejected.'
+  return message.length > 240 ? `${message.slice(0, 240)}...` : message
+}
