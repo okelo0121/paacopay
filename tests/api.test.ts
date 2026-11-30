@@ -163,3 +163,43 @@ describe('cross-origin frontend', () => {
     expect(cookie).toMatch(/Secure/)
   })
 })
+
+describe('read-only RPC relay', () => {
+  const rpcCall = (body: unknown) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+  it('forwards read-only methods to the upstream RPC', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{"jsonrpc":"2.0","id":1,"result":"0x4cef52"}')))
+    const app = makeApp({ rpcUrl: 'https://rpc.example', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const response = await app.request('/api/rpc', rpcCall({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }))
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('0x4cef52')
+    expect(fetchImpl).toHaveBeenCalledWith('https://rpc.example', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('blocks methods that send or sign, including inside a batch', async () => {
+    const fetchImpl = vi.fn()
+    const app = makeApp({ rpcUrl: 'https://rpc.example', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const single = await app.request('/api/rpc', rpcCall({ jsonrpc: '2.0', id: 1, method: 'eth_sendRawTransaction', params: ['0x'] }))
+    expect(single.status).toBe(400)
+    const batch = await app.request(
+      '/api/rpc',
+      rpcCall([
+        { jsonrpc: '2.0', id: 1, method: 'eth_call', params: [] },
+        { jsonrpc: '2.0', id: 2, method: 'personal_sign', params: [] },
+      ]),
+    )
+    expect(batch.status).toBe(400)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('rejects junk and oversized batches', async () => {
+    const app = makeApp({ rpcUrl: 'https://rpc.example', fetchImpl: vi.fn() as unknown as typeof fetch })
+    expect((await app.request('/api/rpc', rpcCall('nope'))).status).toBe(400)
+    const many = Array.from({ length: 21 }, (_, id) => ({ jsonrpc: '2.0', id, method: 'eth_call', params: [] }))
+    expect((await app.request('/api/rpc', rpcCall(many))).status).toBe(400)
+  })
+})

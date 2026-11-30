@@ -40,7 +40,11 @@ export function Home() {
             <Skeleton className="h-10 w-40" />
           ) : balance.isError ? (
             <span className="text-sm" style={{ color: 'var(--danger)' }}>
-              Balance unavailable
+              Balance unavailable{balance.errorMessage ? `: ${balance.errorMessage.slice(0, 120)}` : ''}
+              {' '}
+              <button className="underline" onClick={() => void balance.refetch()}>
+                Retry
+              </button>
             </span>
           ) : (
             <>

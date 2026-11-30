@@ -16,6 +16,7 @@ export function useUsdcBalance(address: string | undefined) {
     formatted: query.data === undefined ? undefined : formatUsdc(query.data),
     isLoading: query.isLoading,
     isError: query.isError,
+    errorMessage: query.error instanceof Error ? query.error.message.split('\n')[0] : undefined,
     refetch: query.refetch,
   }
 }

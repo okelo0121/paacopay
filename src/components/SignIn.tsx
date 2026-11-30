@@ -63,7 +63,7 @@ export function SignIn() {
           <span className="h-px flex-1 bg-black/10" />
         </div>
 
-        <Button variant="ghost" full loading={busy} disabled={!configured} onClick={() => void signIn()}>
+        <Button variant="ghost" full loading={busy} disabled={!configured} onClick={() => void signIn(phone)}>
           <KeyRound className="size-4" aria-hidden />
           Sign in with passkey
         </Button>

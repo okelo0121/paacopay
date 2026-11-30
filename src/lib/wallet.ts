@@ -6,11 +6,12 @@ import {
   toPasskeyTransport,
   toWebAuthnCredential,
 } from '@circle-fin/modular-wallets-core'
-import { createPublicClient, http, parseAbi, type Hex, type PublicClient } from 'viem'
+import { createPublicClient, fallback, http, parseAbi, type Chain, type Hex, type PublicClient } from 'viem'
 import { createBundlerClient, toWebAuthnAccount } from 'viem/account-abstraction'
 import { arcTestnet } from 'viem/chains'
 import { buildTxExplorerUrl, getUsdc, requireChain } from '@/onchain-facts'
 import { parseUsdc } from '@/onchain-money'
+import { apiUrl } from './api'
 import { createSmartAccountProvider } from './eip5792-shim'
 
 export const ARC_TESTNET_ID = arcTestnet.id
@@ -35,13 +36,22 @@ export const usdcAddress = (): Hex => {
   return usdc.address as Hex
 }
 
+/**
+ * Read-only RPC transport: our API relay first (works even when a visitor's network cannot reach the public
+ * RPC), then the public Arc Testnet RPC as a backup.
+ */
+export function readTransport() {
+  return fallback([http(apiUrl('/api/rpc')), http(requireChain(ARC_TESTNET_ID).rpcUrls[0])], { retryCount: 1 })
+}
+
+/** Public client for Earn Kit's adapter, using the same resilient transport. */
+export const getAdapterPublicClient = ({ chain }: { chain: Chain }): PublicClient =>
+  createPublicClient({ chain, transport: readTransport() })
+
 let readClient: PublicClient | undefined
 /** Plain RPC client for balance and receipt reads (not the Circle transport). */
 export function getReadClient(): PublicClient {
-  readClient ??= createPublicClient({
-    chain: arcTestnet,
-    transport: http(requireChain(ARC_TESTNET_ID).rpcUrls[0]),
-  })
+  readClient ??= createPublicClient({ chain: arcTestnet, transport: readTransport() })
   return readClient
 }
 

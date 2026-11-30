@@ -30,7 +30,7 @@ interface SessionValue {
   configured: boolean
   activity: ActivityItem[]
   register: (phone: string) => Promise<void>
-  signIn: () => Promise<void>
+  signIn: (phoneHint?: string) => Promise<void>
   unlock: () => Promise<Wallet | null>
   signOut: () => Promise<void>
   addActivity: (item: Omit<ActivityItem, 'id' | 'at'>) => void
@@ -39,6 +39,24 @@ interface SessionValue {
 
 const SessionContext = createContext<SessionValue | null>(null)
 const activityKey = (address: string) => `simplesave.activity.${address.toLowerCase()}`
+/** Remembers the phone label on this browser so an account can be re-linked if the server lost its records. */
+const phoneKey = (address: string) => `simplesave.phone.${address.toLowerCase()}`
+
+function rememberPhone(address: string, phone: string) {
+  try {
+    localStorage.setItem(phoneKey(address), phone)
+  } catch {
+    // Optional convenience only.
+  }
+}
+
+function recallPhone(address: string): string | null {
+  try {
+    return localStorage.getItem(phoneKey(address))
+  } catch {
+    return null
+  }
+}
 
 function readActivity(address: string | undefined): ActivityItem[] {
   if (!address) return []
@@ -93,31 +111,63 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  /** Signs in with an unlocked passkey wallet, re-linking the phone label when the server has no record. */
+  const finishSignIn = useCallback(async (unlocked: Wallet, phoneHint?: string) => {
+    let me: Profile
+    try {
+      me = (await api.login(unlocked.address)).profile
+    } catch (caught) {
+      if (!(caught instanceof ApiError) || caught.status !== 404) throw caught
+      const saved = recallPhone(unlocked.address) ?? (phoneHint?.trim() ? phoneHint : null)
+      if (!saved) {
+        throw new Error(
+          'Your passkey works, but the server has no record of it yet. Enter your phone number above, then tap "Sign in with passkey" again.',
+        )
+      }
+      const phone = normalizePhone(saved)
+      me = (await api.register(phone, unlocked.address)).profile
+      rememberPhone(unlocked.address, phone)
+    }
+    setWallet(unlocked)
+    setProfile(me)
+    setStatus('ready')
+  }, [])
+
   const register = useCallback(
     async (phoneInput: string) => {
       await run(async () => {
         if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
         const phone = normalizePhone(phoneInput)
-        const created = await registerPasskeyWallet(phone)
+        let created: Wallet
+        try {
+          created = await registerPasskeyWallet(phone)
+        } catch (caught) {
+          // Circle already holds a passkey for this username (an earlier attempt got that far): use it instead.
+          if (caught instanceof Error && /username is duplicated/i.test(caught.message)) {
+            await finishSignIn(await loginPasskeyWallet(), phone)
+            return
+          }
+          throw caught
+        }
         const { profile: me } = await api.register(phone, created.address)
+        rememberPhone(created.address, phone)
         setWallet(created)
         setProfile(me)
         setStatus('ready')
       })
     },
-    [run],
+    [run, finishSignIn],
   )
 
-  const signIn = useCallback(async () => {
-    await run(async () => {
-      if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
-      const unlocked = await loginPasskeyWallet()
-      const { profile: me } = await api.login(unlocked.address)
-      setWallet(unlocked)
-      setProfile(me)
-      setStatus('ready')
-    })
-  }, [run])
+  const signIn = useCallback(
+    async (phoneHint?: string) => {
+      await run(async () => {
+        if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
+        await finishSignIn(await loginPasskeyWallet(), phoneHint)
+      })
+    },
+    [run, finishSignIn],
+  )
 
   const unlock = useCallback(async () => {
     if (wallet) return wallet

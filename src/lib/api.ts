@@ -19,6 +19,9 @@ export class ApiError extends Error {
 /** Optional absolute API origin for deployments where the API lives on another host. Empty = same origin. */
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(/\/$/, '')
 
+/** Absolute URL for an API path, honoring VITE_API_BASE_URL. */
+export const apiUrl = (path: string) => `${API_BASE}${path}`
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     credentials: API_BASE ? 'include' : 'same-origin',

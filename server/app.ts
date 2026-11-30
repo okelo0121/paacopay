@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { cors } from 'hono/cors'
 import path from 'node:path'
-import { createEarnService, redactSecrets, type EarnService } from './earn'
+import { createEarnService, redactSecrets, resolveArcTestnetRpc, type EarnService } from './earn'
 import {
   SESSION_COOKIE,
   clearSessionCookie,
@@ -31,7 +31,32 @@ export interface AppDeps {
   allowedOrigins?: string[]
   /** Use 'None' only when the frontend and API are on different sites. Default 'Lax'. */
   cookieSameSite?: SameSite
+  /** Upstream Arc Testnet RPC for the read-only /api/rpc relay. */
+  rpcUrl?: string
+  fetchImpl?: typeof fetch
 }
+
+/** Read-only JSON-RPC methods the browser may relay. Nothing that sends or signs. */
+export const RPC_READ_METHODS = new Set([
+  'eth_chainId',
+  'net_version',
+  'eth_blockNumber',
+  'eth_call',
+  'eth_estimateGas',
+  'eth_gasPrice',
+  'eth_maxPriorityFeePerGas',
+  'eth_feeHistory',
+  'eth_getBalance',
+  'eth_getCode',
+  'eth_getStorageAt',
+  'eth_getLogs',
+  'eth_getTransactionCount',
+  'eth_getTransactionByHash',
+  'eth_getTransactionReceipt',
+  'eth_getBlockByNumber',
+  'eth_getBlockByHash',
+])
+const MAX_RPC_BATCH = 20
 
 const MIN_SECRET_LENGTH = 16
 
@@ -89,6 +114,31 @@ export function createApp(deps: AppDeps) {
   }
 
   app.get('/api/health', (c) => c.json({ ok: true }))
+
+  // Read-only relay to the Arc Testnet RPC, so browsers that cannot reach the public RPC directly still work.
+  app.post('/api/rpc', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null)
+    const calls = Array.isArray(body) ? body : [body]
+    const valid =
+      calls.length > 0 &&
+      calls.length <= MAX_RPC_BATCH &&
+      calls.every(
+        (call) =>
+          typeof call === 'object' && call !== null && RPC_READ_METHODS.has(String((call as { method?: unknown }).method)),
+      )
+    if (!valid) return c.json({ error: 'Only read-only JSON-RPC methods are allowed.' }, 400)
+    try {
+      const upstream = await (deps.fetchImpl ?? fetch)(deps.rpcUrl ?? resolveArcTestnetRpc(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15_000),
+      })
+      return new Response(await upstream.text(), { status: upstream.status, headers: { 'Content-Type': 'application/json' } })
+    } catch (error) {
+      return fail(c, error)
+    }
+  })
 
   app.post('/api/auth/register', async (c) => {
     try {
@@ -213,6 +263,13 @@ export function createAppFromEnv(env: NodeJS.ProcessEnv = process.env) {
       .map((origin) => origin.trim())
       .filter(Boolean),
     cookieSameSite: sameSite,
+    rpcUrl: (() => {
+      try {
+        return resolveArcTestnetRpc(env)
+      } catch {
+        return undefined
+      }
+    })(),
     store: new UserStore(env.USER_STORE_PATH ?? path.resolve(process.cwd(), 'server/data/users.json')),
     earn: createEarnService({ apiKey }),
     sessionSecret,

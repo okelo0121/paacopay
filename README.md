@@ -75,7 +75,7 @@ Your wallet needs testnet USDC to send or save, even though network fees are spo
 
 - Arc Testnet only. Balances have no real value.
 - Phone numbers are not verified (no SMS code). Anyone can register any number.
-- Accounts are stored in a local JSON file. Use a real database before going further.
+- Accounts are stored in a local JSON file. On a host without a persistent disk the file resets on restart; signing in again re-links your passkey to your phone number label. Use a real database before going further.
 - Earn Kit is early access. Vault availability, fees, and returns can change, and returns can be zero or negative.
 
 ## Hosting the frontend and API separately
