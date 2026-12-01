@@ -42,7 +42,7 @@ bun run check      # lint and typecheck
 | --- | --- |
 | `VITE_CLIENT_KEY` | Circle Modular Wallets client key (public by design). Required for passkeys. |
 | `VITE_CLIENT_URL` | Optional. Circle Modular Wallets URL. Defaults to Circle's public endpoint. |
-| `VITE_ARC_TESTNET_EURC_ADDRESS` | EURC token address on Arc Testnet, used to show EURC balances. Public value. |
+| `VITE_ARC_TESTNET_EURC_ADDRESS` | Optional. Overrides the built-in EURC token address on Arc Testnet. |
 
 ### Circle Console setup
 

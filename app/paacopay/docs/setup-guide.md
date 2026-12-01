@@ -13,7 +13,7 @@ paaco pay is a static web app. There is no server to host.
 Set these where the app is built (locally in `.env`, or in your hosting provider's project settings):
 
 - `VITE_CLIENT_KEY` (required)
-- `VITE_ARC_TESTNET_EURC_ADDRESS` (shows EURC balances)
+- `VITE_ARC_TESTNET_EURC_ADDRESS` (optional override; EURC has a built-in default)
 - `VITE_CLIENT_URL` (optional)
 
 ## 3. Hosting

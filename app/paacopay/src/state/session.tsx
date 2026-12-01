@@ -43,7 +43,7 @@ interface SessionValue {
   markRecoverySetUp: () => void
   register: (label?: string) => Promise<void>
   signIn: () => Promise<void>
-  recover: (input: { phrase: string; address: string; label: string }) => Promise<void>
+  recover: (input: { phrase: string; address?: string; label: string }) => Promise<void>
   unlock: () => Promise<Wallet | null>
   signOut: () => void
   addActivity: (item: Omit<ActivityItem, 'id' | 'at'>) => void
@@ -171,7 +171,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [run, enter])
 
   const recover = useCallback(
-    async (input: { phrase: string; address: string; label: string }) => {
+    async (input: { phrase: string; address?: string; label: string }) => {
       await run(async () => {
         if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
         const recovered = await recoverWallet(input)

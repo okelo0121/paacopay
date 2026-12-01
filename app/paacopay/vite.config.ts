@@ -42,5 +42,9 @@ export default defineConfig({
   server: {
     allowedHosts: true,
     cors: true,
+    proxy: {
+      // Same-origin RPC for local dev and previews (production uses a rewrite in vercel.json).
+      '/rpc': { target: 'https://rpc.testnet.arc.io', changeOrigin: true, rewrite: () => '/' },
+    },
   },
 })

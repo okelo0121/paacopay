@@ -52,6 +52,30 @@ export function markRecoveryDone(address: string) {
   }
 }
 
+type MappingClient = {
+  createAddressMapping: (params: unknown) => Promise<unknown>
+  getAddressMapping: (params: unknown) => Promise<Array<{ walletAddress: Hex }>>
+}
+
+function mappingClient(): MappingClient {
+  const { modularTransport } = passkeyConfig()
+  const client = createPublicClient({ chain: arcTestnet, transport: modularTransport })
+  return client.extend(modularWalletActions as never)
+}
+
+/** Best effort: asks Circle which wallet this recovery phrase protects, so the address need not be typed. */
+export async function findWalletByPhrase(phrase: string): Promise<Hex | undefined> {
+  try {
+    const eoa = mnemonicToAccount(normalizePhrase(phrase))
+    const found = await mappingClient().getAddressMapping({
+      owner: { type: OwnerIdentifierType.EOA, identifier: { address: eoa.address } },
+    })
+    return found[0]?.walletAddress
+  } catch {
+    return undefined
+  }
+}
+
 /** Registers the phrase's address as the wallet's recovery address with one sponsored transaction. */
 export async function registerRecovery(wallet: Wallet, phrase: string): Promise<void> {
   const recoveryAddress: Hex = mnemonicToAccount(normalizePhrase(phrase)).address
@@ -63,12 +87,21 @@ export async function registerRecovery(wallet: Wallet, phrase: string): Promise<
   })
   const { success } = await bundler.waitForUserOperationReceipt({ hash })
   if (!success) throw new Error('Registering the recovery phrase failed onchain. Try again.')
+  // Best effort: lets "Recover wallet" find this wallet from the phrase alone. Never blocks setup.
+  try {
+    await mappingClient().createAddressMapping({
+      walletAddress: wallet.address,
+      owners: [{ type: OwnerIdentifierType.EOA, identifier: { address: recoveryAddress } }],
+    })
+  } catch {
+    // Recovery still works by entering the wallet address.
+  }
 }
 
 export interface RecoverInput {
   phrase: string
-  /** The ORIGINAL wallet address (shown during recovery setup). */
-  address: string
+  /** The ORIGINAL wallet address. Optional: when blank we look it up from the phrase. */
+  address?: string
   label: string
 }
 
@@ -76,8 +109,20 @@ export interface RecoverInput {
 export async function recoverWallet({ phrase, address, label }: RecoverInput): Promise<Wallet> {
   const clean = normalizePhrase(phrase)
   if (!isValidPhrase(clean)) throw new Error('That recovery phrase is not valid. Check the 12 words and their order.')
-  if (!isAddress(address, { strict: false })) throw new Error('Enter the wallet address you are recovering.')
-  const original = getAddress(address)
+  const typed = address?.trim()
+  let original: Hex | undefined
+  if (typed) {
+    if (!isAddress(typed, { strict: false })) throw new Error('That wallet address does not look valid.')
+    original = getAddress(typed)
+  } else {
+    // Look the wallet up BEFORE creating a new passkey, so a failed lookup never leaves a stray passkey behind.
+    original = await findWalletByPhrase(clean)
+    if (!original) {
+      throw new Error(
+        'We could not find the wallet for this phrase automatically. Enter your wallet address below and try again.',
+      )
+    }
+  }
 
   const { passkeyTransport, modularTransport } = passkeyConfig()
   const credential = await toWebAuthnCredential({

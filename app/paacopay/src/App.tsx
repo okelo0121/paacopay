@@ -92,7 +92,7 @@ function Shell() {
             {recoveryPending && !recoverySetupOpen && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff3d6] p-3 pl-4">
                 <p className="text-xs text-pretty" style={{ color: 'var(--warn)' }}>
-                  Back up your wallet. Without a recovery phrase, losing your passkey means losing your funds.
+                  Back up your wallet. Without a recovery phrase, losing your passkey means losing your funds. Already set it up on another device? Tap Already done, this device cannot check it.
                 </p>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button onClick={() => setRecoverySetupOpen(true)} className="shrink-0">

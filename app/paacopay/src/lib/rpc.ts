@@ -15,10 +15,21 @@ export const ARC_TESTNET_RPC_URLS: readonly string[] = [
   'https://rpc.blockdaemon.testnet.arc.io',
 ]
 
-/** Read-only RPC transport that fails over across the public endpoints. */
+/**
+ * Same-origin RPC path. The host forwards it to Arc's public RPC (a rewrite in vercel.json, a dev proxy in
+ * vite.config.ts), so ad and privacy blockers that block "rpc." domains cannot break balance reads.
+ */
+export const SAME_ORIGIN_RPC_PATH = '/rpc'
+
+export function rpcEndpoints(): string[] {
+  const inBrowser = typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)
+  return inBrowser ? [`${window.location.origin}${SAME_ORIGIN_RPC_PATH}`, ...ARC_TESTNET_RPC_URLS] : [...ARC_TESTNET_RPC_URLS]
+}
+
+/** Read-only RPC transport: same-origin first, then the public endpoints. One attempt each, so failures are quick. */
 export function readTransport() {
   return fallback(
-    ARC_TESTNET_RPC_URLS.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
-    { retryCount: 1 },
+    rpcEndpoints().map((url) => http(url, { timeout: 8_000, retryCount: 0 })),
+    { retryCount: 0 },
   )
 }

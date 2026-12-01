@@ -1,5 +1,5 @@
-import { Fingerprint, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
+import { Fingerprint, KeyRound, LifeBuoy, Loader2, ShieldCheck } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
 import { Banner, Button } from '@/components/ui/primitives'
 import { isValidPhrase } from '@/lib/recovery'
@@ -30,12 +30,52 @@ function CoinStack() {
 const inputClass =
   'min-h-12 w-full rounded-full bg-[#f1f1f1] px-5 text-base outline-none placeholder:text-[#a3a3aa]'
 
+type Action = 'create' | 'signin' | 'recover'
+
+/** Clearly readable secondary action with its own spinner. */
+function SecondaryButton({
+  icon,
+  loading,
+  disabled,
+  onClick,
+  children,
+}: {
+  icon: ReactNode
+  loading: boolean
+  disabled: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      onClick={onClick}
+      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-black/15 bg-white px-5 text-sm font-semibold text-[#0b0b0b] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : icon}
+      {children}
+    </button>
+  )
+}
+
 export function SignIn() {
   const { register, signIn, recover, busy, error, configured, clearError } = useSession()
   const [mode, setMode] = useState<'start' | 'recover'>('start')
   const [label, setLabel] = useState('')
   const [phrase, setPhrase] = useState('')
   const [address, setAddress] = useState('')
+  const [pending, setPending] = useState<Action | null>(null)
+
+  /** Runs one action and shows the spinner only on the button that started it. */
+  const act = async (action: Action, run: () => Promise<void>) => {
+    setPending(action)
+    try {
+      await run()
+    } finally {
+      setPending(null)
+    }
+  }
 
   const switchMode = (next: 'start' | 'recover') => {
     clearError()
@@ -63,7 +103,7 @@ export function SignIn() {
           className="mt-8 w-full max-w-sm space-y-3"
           onSubmit={(event) => {
             event.preventDefault()
-            void register(label)
+            void act('create', () => register(label))
           }}
         >
           <label className="block text-left">
@@ -81,31 +121,33 @@ export function SignIn() {
               className={inputClass}
             />
           </label>
-          <Button type="submit" full loading={busy} disabled={!configured} className="min-h-14 text-base">
+          <Button
+            type="submit"
+            full
+            loading={pending === 'create'}
+            disabled={!configured || busy}
+            className="min-h-14 text-base"
+          >
             <Fingerprint className="size-5" aria-hidden />
             Create wallet with passkey
           </Button>
-          <div className="flex flex-col items-center">
-            <button
-              type="button"
+          <div className="space-y-2 pt-1">
+            <SecondaryButton
+              icon={<KeyRound className="size-4" aria-hidden />}
+              loading={pending === 'signin'}
               disabled={busy || !configured}
-              onClick={() => void signIn()}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold disabled:opacity-40"
-              style={{ color: 'var(--muted)' }}
+              onClick={() => void act('signin', () => signIn())}
             >
-              <KeyRound className="size-4" aria-hidden />
               Already have a wallet? Sign in with passkey
-            </button>
-            <button
-              type="button"
+            </SecondaryButton>
+            <SecondaryButton
+              icon={<LifeBuoy className="size-4" aria-hidden />}
+              loading={false}
               disabled={busy}
               onClick={() => switchMode('recover')}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold disabled:opacity-40"
-              style={{ color: 'var(--muted)' }}
             >
-              <LifeBuoy className="size-4" aria-hidden />
               Lost your passkey? Recover wallet
-            </button>
+            </SecondaryButton>
           </div>
           {error && (
             <Banner tone="error" className="text-left">
@@ -118,11 +160,11 @@ export function SignIn() {
           className="mt-8 w-full max-w-sm space-y-3 text-left"
           onSubmit={(event) => {
             event.preventDefault()
-            void recover({ phrase, address, label })
+            void act('recover', () => recover({ phrase, address, label }))
           }}
         >
           <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
-            Enter your wallet address and 12-word recovery phrase. You will create a new passkey for the same wallet.
+            Enter your 12-word recovery phrase. You will create a new passkey for the same wallet. We find your wallet from the phrase when we can.
           </p>
           <label className="block">
             <span className="sr-only">Wallet address</span>
@@ -130,7 +172,7 @@ export function SignIn() {
               type="text"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Wallet address (0x…)"
+              placeholder="Wallet address (optional, 0x…)"
               value={address}
               onChange={(event) => {
                 setAddress(event.target.value)
@@ -158,8 +200,13 @@ export function SignIn() {
           <Button
             type="submit"
             full
-            loading={busy}
-            disabled={!configured || !isValidPhrase(phrase) || !/^0x[0-9a-fA-F]{40}$/.test(address.trim())}
+            loading={pending === 'recover'}
+            disabled={
+              !configured ||
+              busy ||
+              !isValidPhrase(phrase) ||
+              (address.trim() !== '' && !/^0x[0-9a-fA-F]{40}$/.test(address.trim()))
+            }
             className="min-h-14 text-base"
           >
             Recover wallet
@@ -168,8 +215,8 @@ export function SignIn() {
             type="button"
             disabled={busy}
             onClick={() => switchMode('start')}
-            className="mx-auto flex min-h-11 items-center text-sm font-semibold"
-            style={{ color: 'var(--muted)' }}
+            className="mx-auto flex min-h-11 items-center text-sm font-semibold underline"
+            style={{ color: 'var(--ink-2)' }}
           >
             Back
           </button>
