@@ -1,130 +1,17 @@
-import { useState } from 'react'
-import { Activity } from '@/components/Activity'
-import { BridgeView } from '@/components/BridgeView'
-import { DepositSheet } from '@/components/DepositSheet'
-import { Earn } from '@/components/Earn'
-import { Assets } from '@/components/Home'
-import { ReceiveSheet } from '@/components/ReceiveSheet'
-import { SendSheet } from '@/components/SendSheet'
-import { SwapView } from '@/components/SwapView'
-import { SignIn } from '@/components/SignIn'
-import { Sidebar, type View } from '@/components/Sidebar'
-import { StatsPanel } from '@/components/StatsPanel'
-import { Banner, Button, Skeleton } from '@/components/ui/primitives'
-import { WithdrawSheet } from '@/components/WithdrawSheet'
-import { bestVault, usePositions, useSavingsTotals, useVaults } from '@/hooks/useEarnData'
-import { useUsdcBalance } from '@/hooks/useUsdcBalance'
-import type { PositionView, VaultView } from '@/lib/earn-model'
-import { SessionProvider, useSession } from '@/state/session'
+import { useEffect } from 'react'
+import PaacoSite from './components/PaacoSite'
+import YieldPage from './components/YieldPage'
 
-function Shell() {
-  const { status, profile, wallet, unlock, busy, error } = useSession()
-  const signedIn = status !== 'loading' && status !== 'signedOut' && Boolean(profile)
+function App() {
+  const isYieldPage = window.location.pathname.replace(/\/+$/, '') === '/yield'
 
-  const [view, setView] = useState<View>('save')
-  const [hidden, setHidden] = useState(false)
-  const [sendOpen, setSendOpen] = useState(false)
-  const [receiveOpen, setReceiveOpen] = useState(false)
-  const [depositVault, setDepositVault] = useState<VaultView | null>(null)
-  const [withdrawPosition, setWithdrawPosition] = useState<PositionView | null>(null)
+  useEffect(() => {
+    document.title = isYieldPage
+      ? 'Paaco Save & Yield — Automated Stablecoin Yield'
+      : 'Paaco Pay — Save & Send Global Money'
+  }, [isYieldPage])
 
-  const balance = useUsdcBalance(signedIn ? profile?.address : undefined)
-  const vaults = useVaults(signedIn)
-  const positions = usePositions(signedIn)
-  const savings = useSavingsTotals(positions.data)
-  const bestApy = bestVault(vaults.data)?.apy
-
-  const openSend = () => setSendOpen(true)
-  const openReceive = () => setReceiveOpen(true)
-
-  return (
-    <div className="min-h-dvh bg-[#f3f3f3] lg:grid lg:h-dvh lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3 lg:p-3 xl:grid-cols-[340px_minmax(0,1fr)_420px]">
-      <aside className="p-5 lg:overflow-y-auto lg:p-3">
-        <Sidebar
-          view={view}
-          onView={setView}
-          walletRaw={balance.raw}
-          savingsRaw={savings.balanceRaw}
-          bestApy={bestApy}
-          hidden={hidden}
-          onToggleHidden={() => setHidden((current) => !current)}
-          onSend={openSend}
-          onReceive={openReceive}
-        />
-      </aside>
-
-      <main className="relative mx-3 mb-3 overflow-hidden rounded-[28px] bg-white p-5 lg:m-0 lg:overflow-y-auto lg:p-8">
-        {status === 'loading' ? (
-          <div className="space-y-3 pt-4">
-            <Skeleton className="h-8 w-40" />
-            <Skeleton className="h-40 w-full" />
-          </div>
-        ) : !signedIn ? (
-          <SignIn />
-        ) : (
-          <div className="mx-auto max-w-2xl space-y-4">
-            {!wallet && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f5f5f5] p-3 pl-4">
-                <p className="text-xs text-pretty" style={{ color: 'var(--muted)' }}>
-                  Welcome back. Use your passkey to unlock sending and saving.
-                </p>
-                <Button onClick={() => void unlock()} loading={busy} className="shrink-0">
-                  Unlock
-                </Button>
-              </div>
-            )}
-            {error && <Banner tone="error">{error}</Banner>}
-
-            {view === 'save' && <Earn onDeposit={setDepositVault} onWithdraw={setWithdrawPosition} />}
-            {view === 'assets' && (
-              <Assets
-                walletRaw={balance.raw}
-                walletLoading={balance.isLoading}
-                walletError={balance.isError ? (balance.errorMessage ?? 'Could not reach the network') : undefined}
-                onRetry={() => void balance.refetch()}
-                savingsRaw={savings.balanceRaw}
-                hidden={hidden}
-                onSend={openSend}
-                onReceive={openReceive}
-              />
-            )}
-            {view === 'swap' && <SwapView onBack={() => setView('assets')} />}
-            {view === 'bridge' && <BridgeView onBack={() => setView('assets')} />}
-            {view === 'activity' && (
-              <div className="space-y-3">
-                <h1 className="display text-2xl font-bold">Activity</h1>
-                <Activity />
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-
-      <section className="mx-3 mb-3 rounded-[28px] bg-white p-3 lg:m-0 lg:overflow-y-auto" aria-label="Stats">
-        <StatsPanel signedIn={signedIn} onDeposit={setDepositVault} onWithdraw={setWithdrawPosition} />
-      </section>
-
-      {signedIn && (
-        <>
-          <SendSheet
-            open={sendOpen}
-            onClose={() => setSendOpen(false)}
-            balanceRaw={balance.raw}
-            balanceFormatted={balance.formatted}
-          />
-          <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
-          <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
-          <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
-        </>
-      )}
-    </div>
-  )
+  return isYieldPage ? <YieldPage /> : <PaacoSite />
 }
 
-export default function App() {
-  return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
-  )
-}
+export default App

@@ -1,8 +1,8 @@
-# SimpleSave: go-live setup guide (pay.paaco.xyz)
+# Paaco Pay: combined frontend setup guide
 
 Target layout:
 
-- Frontend: `https://pay.paaco.xyz` (Vercel)
+- Frontend: `https://pay.paaco.xyz` (Vercel; marketing homepage at `/`, app at `/app`)
 - API: `https://api.paaco.xyz` (a host that can run Bun)
 - Both are on the same site (`paaco.xyz`), so the default `SameSite=Lax` cookie works.
 
@@ -10,15 +10,14 @@ Do the steps in order. Each step says who does it.
 
 ## 1. Host the API (you)
 
-The API is `server/index.ts` and needs the whole repository, because it imports shared code from `src/`.
+The API is `app/paacopay/server/index.ts`. Configure the service root as `app/paacopay` (or run its commands from that directory); the API imports shared code from `app/paacopay/src/`.
 
-1. Get the project into a Git repository (use the GitHub option in the Arc Studio **Integrations** menu, or **Download Code** and push it yourself).
-2. Create a service on a host that can run Bun and has a persistent disk (Railway, Render and Fly.io all can). Point it at the repository.
-3. Set the commands:
-   - Install: `bun install`
+1. Create a service on a host that can run Bun and has a persistent disk (Railway, Render and Fly.io all can). Point it at this repository and set its root directory to `app/paacopay`.
+2. Set the commands:
+   - Install: `bun install --frozen-lockfile`
    - Start: `bun run start:server`
-4. Add a persistent disk and mount it at a path of your choice, for example `/data`.
-5. Set these environment variables on that service (never on Vercel, never prefixed with `VITE_`):
+3. Add a persistent disk and mount it at a path of your choice, for example `/data`.
+4. Set these environment variables on that service (never on Vercel, never prefixed with `VITE_`):
 
    | Name | Value |
    | --- | --- |
@@ -28,7 +27,7 @@ The API is `server/index.ts` and needs the whole repository, because it imports 
    | `CIRCLE_API_KEY` | Optional. A Circle API key from Console. Raises Earn rate limits. |
    | `PORT` | Usually set by the host. If not, use `8787`. |
 
-6. Deploy, then open `https://<host-url>/api/health`. You should see `{"ok":true}`.
+5. Deploy, then open `https://<host-url>/api/health`. You should see `{"ok":true}`.
 
 ## 2. Point api.paaco.xyz at the API host (you)
 
@@ -38,11 +37,12 @@ The API is `server/index.ts` and needs the whole repository, because it imports 
 
 If you cannot use a subdomain of `paaco.xyz`, tell me. A different site needs `COOKIE_SAME_SITE=None` on the API and I will adjust the setup.
 
-## 3. Point pay.paaco.xyz at Vercel (you)
+## 3. Deploy the combined frontend to Vercel (you)
 
-1. Vercel dashboard > open the project that holds the SimpleSave deploy > **Settings > Domains**.
-2. Add `pay.paaco.xyz`.
-3. Create the DNS record Vercel shows (do not guess it; Vercel displays the exact value). Wait until Vercel marks the domain as valid.
+1. Use the GitHub repository root as the Vercel project root. It contains the marketing site, `app/paacopay`, and the combined build configuration.
+2. The configured build installs both frontends and publishes them together: marketing at `/`, yield at `/yield`, and the app at `/app`.
+3. In **Settings > Domains**, add `pay.paaco.xyz` to this combined frontend project.
+4. Create the DNS record Vercel shows (do not guess it; Vercel displays the exact value). Wait until Vercel marks the domain as valid.
 
 ## 4. Circle Console (you)
 
@@ -54,19 +54,18 @@ Use the **Testnet** view.
 
 The Arc Studio preview uses a different hostname. While the Console fields say `pay.paaco.xyz`, passkeys will not work inside the preview. Switch the fields back, or use a second Client Key, when you need the preview again.
 
-## 5. Rebuild and redeploy the frontend (me)
+## 5. Build and redeploy the combined frontend (you)
 
-Once `https://api.paaco.xyz/api/health` works, tell me. I will:
+Once `https://api.paaco.xyz/api/health` works:
 
-1. Set `VITE_API_BASE_URL=https://api.paaco.xyz` in `.env`.
-2. Run `bun run build`.
-3. Redeploy the `dist` folder to Vercel.
+1. Deploy the repository root to Vercel. Its install command installs both frontend projects; its build compiles both sites and combines them in `dist`.
+2. The Vercel rewrite proxies same-origin `/api/*` requests to `https://api.paaco.xyz`; leave `VITE_API_BASE_URL` unset unless you specifically want direct API requests.
 
-If you prefer to do it yourself, set `VITE_API_BASE_URL` in the build environment and run `bun run build`, then upload `dist`.
+For a local build, run `npm ci` from the repository root, run `npx --yes bun@1.4.5 install --cwd app/paacopay --frozen-lockfile`, then run `npm run build` from the repository root.
 
 ## 6. Test end to end (you)
 
-On `https://pay.paaco.xyz`:
+On `https://pay.paaco.xyz/app`:
 
 1. Create an account with a phone number such as `+1 415 555 0100`. Approve the passkey prompt.
 2. Copy your wallet address and fund it with testnet USDC from https://faucet.circle.com.

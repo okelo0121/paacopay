@@ -1,5 +1,6 @@
 import { Fingerprint, KeyRound, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Logo } from '@/components/Logo'
 import { Banner, Button } from '@/components/ui/primitives'
 import { useSession } from '@/state/session'
 
@@ -31,6 +32,9 @@ export function SignIn() {
 
   return (
     <div className="relative flex min-h-[640px] flex-col items-center px-2 pb-72 pt-10 text-center lg:min-h-full lg:pt-16">
+      <div className="mb-7">
+        <Logo height={38} />
+      </div>
       <h1 className="headline max-w-[11ch] text-5xl sm:text-6xl">Make your money work smarter</h1>
       <p className="mt-4 max-w-sm text-pretty text-sm" style={{ color: 'var(--muted)' }}>
         Save and send USDC with just a passkey. No seed phrase, no browser extension.

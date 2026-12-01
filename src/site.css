@@ -1,0 +1,180 @@
+:root {
+      --bg-alabaster: #FBF9F8;
+      --bg-blush: #FFF4F4;
+      --ink-espresso: #231F20;
+      --accent-coral: #F2383A;
+      --accent-coral-deep: #DC2626;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-alabaster);
+      color: var(--ink-espresso);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Full-Screen Oval Swiping Sheet Architecture */
+    .oval-sheet {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      border-top-left-radius: 3rem;
+      border-top-right-radius: 3rem;
+      box-shadow: 0 -24px 64px -16px rgba(35, 31, 32, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @media (min-width: 768px) {
+      .oval-sheet {
+        border-top-left-radius: 4.5rem;
+        border-top-right-radius: 4.5rem;
+      }
+    }
+
+    .oval-sheet-sticky {
+      position: sticky;
+      top: var(--sticky-top, 5rem);
+    }
+
+    /* Architectural Background Textures (Zero Black, Pure Warmth & Coral) */
+    .alabaster-lattice-bg {
+      background-color: #FBF9F8;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(242, 56, 58, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(242, 56, 58, 0.06) 0%, transparent 45%),
+        linear-gradient(to right, rgba(35, 31, 32, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(35, 31, 32, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    }
+
+    .coral-chevron-bg {
+      background-color: #F2383A;
+      background-image:
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 12% 88%, rgba(185, 28, 28, 0.45) 0%, transparent 55%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.07) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(255, 255, 255, 0.07) 25%, transparent 25%);
+      background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
+    }
+
+    .coral-mist-bg {
+      background-color: #FFF4F4;
+      background-image:
+        radial-gradient(circle at 80% 18%, rgba(242, 56, 58, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 15% 85%, rgba(242, 56, 58, 0.08) 0%, transparent 48%),
+        radial-gradient(rgba(242, 56, 58, 0.12) 1.25px, transparent 1.25px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+
+    .white-oval-bg {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(242, 56, 58, 0.05) 0%, transparent 60%),
+        linear-gradient(to right, rgba(242, 56, 58, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 56, 58, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 56px 56px, 56px 56px;
+    }
+
+    /* Oval Card & Interactive Spotlight Styling */
+    .spotlight-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+    }
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: radial-gradient(
+        480px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(242, 56, 58, 0.35),
+        transparent 65%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .spotlight-card:hover::before {
+      opacity: 1;
+    }
+    .spotlight-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 48px -12px rgba(242, 56, 58, 0.12);
+    }
+
+    /* Hardware-Accelerated Scroll Reveal */
+    .reveal-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-up.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(35, 31, 32, 0.12);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #F2383A;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(242, 56, 58, 0.38);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .red-card-slider::-webkit-slider-runnable-track {
+      background: rgba(255, 255, 255, 0.32);
+    }
+    .red-card-slider::-webkit-slider-thumb {
+      background-color: #FFFFFF;
+      border: 3px solid #F2383A;
+      box-shadow: 0 3px 12px rgba(185, 28, 28, 0.28);
+    }
+
+    /* Custom Toggle Switch */
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #F2383A;
+    }
+    .toggle-checkbox:checked + .toggle-label .toggle-dot {
+      transform: translateX(1.25rem);
+    }
+
+    .tab-fade {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }

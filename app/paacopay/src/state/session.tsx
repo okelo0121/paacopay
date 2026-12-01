@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, type Profile } from '@/lib/api'
+import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import {
   describeWalletError,
   isWalletConfigured,
@@ -188,6 +189,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setProfile(null)
     setError(null)
     setStatus('signedOut')
+    window.location.assign(PAACO_LANDING_PAGE_URL)
   }, [])
 
   const addActivity = useCallback(
