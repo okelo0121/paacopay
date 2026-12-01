@@ -38,7 +38,7 @@ Testnet consumer payment app on Arc Testnet: phone number + passkey sign-in, Cir
 
 ## Deployments
 
-None. No contracts were deployed and the app has not been published.
+The live app is available at https://pay.paaco.xyz/app and runs on Arc Testnet. The marketing homepage is served at https://pay.paaco.xyz/. No custom contracts have been deployed.
 
 ## To Run
 

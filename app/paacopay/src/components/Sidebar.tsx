@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
 import { formatApy } from '@/lib/earn-model'
 import { splitUsd } from '@/lib/money-format'
+import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { useSession } from '@/state/session'
 
 export type View = 'save' | 'assets' | 'activity' | 'swap' | 'bridge'
@@ -125,7 +126,9 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
   return (
     <div className="flex h-full flex-col gap-5">
       <header className="flex items-center justify-between">
-        <Logo />
+        <a href={PAACO_LANDING_PAGE_URL} aria-label="Paaco home" className="inline-flex">
+          <Logo />
+        </a>
         {profile && (
           <button
             aria-pressed={view === 'activity'}
