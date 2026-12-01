@@ -59,15 +59,6 @@ export default function MainSiteHero({ site }: Props) {
                       Start with Passkey
                     </a>
       
-                    <div className="flex items-center justify-center lg:justify-start gap-2 pt-1 text-xs text-[#231F20]/60">
-                      <svg className="w-3.5 h-3.5 text-[#F2383A]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                      </svg>
-                      <span>Already have an account?</span>
-                      <a href={PAACO_APP_URL} className="font-semibold text-[#F2383A] underline underline-offset-2 hover:text-[#DC2626]">
-                        Sign in with passkey
-                      </a>
-                    </div>
                   </div>
                 </div>
       

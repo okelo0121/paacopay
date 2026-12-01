@@ -21,9 +21,6 @@ export default function MainSiteHeader() {
             </nav>
       
             <div className="flex items-center gap-3">
-              <a href={PAACO_APP_URL} className="hidden sm:inline-flex text-sm font-semibold text-[#231F20]/80 hover:text-[#F2383A] px-4 py-2.5 rounded-full transition-colors">
-                Sign in
-              </a>
               <a href={PAACO_APP_URL} className="bg-[#F2383A] hover:bg-[#DC2626] text-white text-sm font-semibold px-6 py-3 rounded-full shadow-md shadow-[#F2383A]/25 transition-all active:scale-95">
                 Launch App
               </a>
