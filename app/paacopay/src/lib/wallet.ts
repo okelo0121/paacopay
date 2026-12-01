@@ -17,7 +17,9 @@ import { createSmartAccountProvider } from './eip5792-shim'
 export const ARC_TESTNET_ID = arcTestnet.id
 
 const clientKey = import.meta.env.VITE_CLIENT_KEY as string | undefined
-const clientUrl = import.meta.env.VITE_CLIENT_URL as string | undefined
+const clientUrl =
+  (import.meta.env.VITE_CLIENT_URL as string | undefined) ||
+  'https://modular-sdk.circle.com/v1/rpc/w3s/buidl'
 
 export function isWalletConfigured(): boolean {
   return Boolean(clientKey && clientUrl)

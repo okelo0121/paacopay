@@ -44,6 +44,8 @@ If you cannot use a subdomain of `paaco.xyz`, tell me. A different site needs `C
 3. In **Settings > Domains**, add `pay.paaco.xyz` to this combined frontend project.
 4. Create the DNS record Vercel shows (do not guess it; Vercel displays the exact value). Wait until Vercel marks the domain as valid.
 
+Before deploying, add `VITE_CLIENT_KEY` under this Vercel project's **Settings > Environment Variables**. Use the Circle Console **Testnet Client Key** (`TEST_CLIENT_KEY:...`), set visibility to **Config** (not Secret), and enable it for Production (and Preview if you use preview deployments). This client key is public by design because Vite embeds it in the browser app. Redeploy after adding or changing it. Do not commit the key to the repository.
+
 ## 4. Circle Console (you)
 
 Use the **Testnet** view.
