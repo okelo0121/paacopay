@@ -1,5 +1,5 @@
 import { formatUsdc, parseUsdc } from '@/onchain-money'
-import { ValidationError, normalizeAddress, validateUsdcAmount } from '../../server/validate'
+import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
 import { createReadOnlyAdapter, createWalletAdapter, getAppKit } from './adapters'
 import { explorerTxUrl, type Wallet } from './wallet'
 

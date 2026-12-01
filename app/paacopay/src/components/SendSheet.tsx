@@ -5,7 +5,7 @@ import { Banner, AmountInput, Button, Row, Sheet } from '@/components/ui/primiti
 import { displayUsdc } from '@/hooks/useUsdcBalance'
 import { describeWalletError, explorerTxUrl, sendUsdc } from '@/lib/wallet'
 import { useSession } from '@/state/session'
-import { ValidationError, normalizeAddress, validateUsdcAmount } from '../../server/validate'
+import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
 
 type Step = 'form' | 'review' | 'pending' | 'done'
 

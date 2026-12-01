@@ -1,4 +1,4 @@
-# SimpleSave
+# paaco pay
 
 > Built with Arc Studio - money-powered apps in minutes
 
@@ -6,44 +6,32 @@ Project memory for future agents and humans.
 
 ## What This App Does
 
-Testnet consumer payment app on Arc Testnet: phone number + passkey sign-in, Circle Modular Wallet, USDC balance, gasless (paymaster) sends, and Earn Kit vault deposits/withdrawals. No custom contracts and nothing deployed.
+Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets, no phone, no account server), 12-word recovery phrase, gasless USDC sends, Earn Kit vaults, swap (USDC/EURC) and bridge (USDC to Base Sepolia / Ethereum Sepolia). No custom contracts and nothing deployed.
 
 ## Tech Stack
 
-- Frontend: React 18, Vite, TypeScript, Tailwind CSS, framer-motion, sonner, react-query
-- Wallet: Circle Modular Wallets (passkey smart account, ERC-4337, `paymaster: true`). wagmi/ConnectKit are installed but unused.
-- Yield: `@circle-fin/earn-kit` + `@circle-fin/adapter-viem-v2` (Morpho vaults on Arc_Testnet)
-- Backend: Hono (`server/`), run by Vite's plugin as a Bun child process on port 8787 and proxied at `/api`
-- Chain: Arc Testnet (5042002). USDC `0x3600000000000000000000000000000000000000` (6 decimals, also gas)
-- Tests: Vitest (`bun run test`)
+- React 18, Vite, TypeScript, Tailwind, framer-motion, react-query. wagmi/ConnectKit are installed but unused.
+- Wallet: Circle Modular Wallets (passkey smart account, ERC-4337, `paymaster: true`).
+- Kits: Earn Kit (vaults), App Kit (swap, bridge), all keyless in the browser. No API key is used anywhere.
+- No backend. Earn reads, RPC reads and kit calls run in the browser. Only the wallet address, name, activity and recovery status live in localStorage.
 
 ## Key Files
 
-- `src/lib/wallet.ts` - passkey register/login, smart account, balance, gasless send
-- `src/lib/eip5792-shim.ts` - EIP-1193 provider that exposes EIP-5792 batching, so Earn Kit's `[approve, execute]` becomes one sponsored user operation
-- `src/lib/earn.ts` - browser Earn Kit deposit/withdraw (never uses an API key)
-- `src/lib/earn-model.ts` - UI shapes and mappers for Earn results (shared with server)
-- `src/state/session.tsx` - session + in-memory wallet (credential never persisted)
-- `server/app.ts` - routes: auth, `/api/earn/*` (vaults, positions, quotes)
-- `server/earn.ts` - server-side Earn Kit wrapper that holds `CIRCLE_API_KEY`
-- `server/store.ts` - JSON file user store (phone -> wallet address), `server/data/` is gitignored
-- `tests/` - unit, API and component tests; `tests/earn-batch.live.test.ts` is opt-in (`LIVE_EARN=1`)
+- `src/state/session.tsx`: passkey session (create, sign in, recover, unlock), recovery status.
+- `src/lib/wallet.ts`: Circle clients, passkey register/login, credential-to-address mapping for recovered passkeys.
+- `src/lib/recovery.ts`: 12-word phrase, quiz, register recovery address, recover wallet.
+- `src/lib/rpc.ts`: fallback across public Arc Testnet RPC endpoints.
+- `src/lib/earn-read.ts`: vault list, positions, quotes (keyless Earn Kit reads).
+- `src/lib/earn.ts`, `swap.ts`, `bridge.ts`, `adapters.ts`, `eip5792-shim.ts`: sponsored batched operations through the passkey wallet.
+- `src/components/*`: screens (Sidebar, SignIn, RecoverySetup, Earn, Home/Assets, SwapView, BridgeView, StatsPanel).
 
 ## Decisions
 
-- Phone number is an unverified label (no SMS). Passkey is the authenticator. API returns only a masked phone.
-- Circle API key is server-only. The Modular Wallets Client Key is public by design (`VITE_CLIENT_KEY`).
-- Earn reads and quotes go through the server; Earn writes run in the browser through the EIP-5792 shim.
-- Do not edit `src/onchain-facts.ts`, `src/onchain-money.ts`, `src/onchain-wait.ts`.
+- Passkey-only. The wallet address comes from the passkey. A passkey added through recovery signs for the ORIGINAL address, remembered per credential in localStorage and (best effort) through Circle's address mapping. This path needs a real passkey test.
+- Recovery adds a new passkey but does not remove the old one.
+- Testnet only. Do not point this at mainnet without an independent review.
+- The repo root is the marketing site. This app builds to `/app` through the root build script.
 
-## Deployments
+## Setup
 
-The live app is available at https://pay.paaco.xyz/app and runs on Arc Testnet. The marketing homepage is served at https://pay.paaco.xyz/. No custom contracts have been deployed.
-
-## To Run
-
-```bash
-bun install
-bun run dev
-bun run test
-```
+See `README.md` and `docs/setup-guide.md`. `VITE_CLIENT_KEY` is required; the Circle Console Allowed Domain and Passkey Domain must match the hostname serving the app.

@@ -5,7 +5,6 @@ dist
 !.env.example
 .circle
 recovery_file*
-server/data/
 *.log
 traces.jsonl
 console.jsonl

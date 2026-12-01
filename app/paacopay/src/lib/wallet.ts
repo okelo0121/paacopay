@@ -1,17 +1,19 @@
 import {
   WebAuthnMode,
   encodeTransfer,
+  modularWalletActions,
+  OwnerIdentifierType,
   toCircleSmartAccount,
   toModularTransport,
   toPasskeyTransport,
   toWebAuthnCredential,
 } from '@circle-fin/modular-wallets-core'
-import { createPublicClient, fallback, http, parseAbi, type Chain, type Hex, type PublicClient } from 'viem'
+import { createPublicClient, parseAbi, type Chain, type Hex, type PublicClient } from 'viem'
 import { createBundlerClient, toWebAuthnAccount } from 'viem/account-abstraction'
 import { arcTestnet } from 'viem/chains'
-import { buildTxExplorerUrl, getUsdc, requireChain } from '@/onchain-facts'
+import { buildTxExplorerUrl, getUsdc } from '@/onchain-facts'
 import { parseUsdc } from '@/onchain-money'
-import { apiUrl } from './api'
+import { readTransport } from './rpc'
 import { createSmartAccountProvider } from './eip5792-shim'
 
 export const ARC_TESTNET_ID = arcTestnet.id
@@ -38,14 +40,6 @@ export const usdcAddress = (): Hex => {
   return usdc.address as Hex
 }
 
-/**
- * Read-only RPC transport: our API relay first (works even when a visitor's network cannot reach the public
- * RPC), then the public Arc Testnet RPC as a backup.
- */
-export function readTransport() {
-  return fallback([http(apiUrl('/api/rpc')), http(requireChain(ARC_TESTNET_ID).rpcUrls[0])], { retryCount: 1 })
-}
-
 /** Public client for Earn Kit's adapter, using the same resilient transport. */
 export const getAdapterPublicClient = ({ chain }: { chain: Chain }): PublicClient =>
   createPublicClient({ chain, transport: readTransport() })
@@ -57,21 +51,84 @@ export function getReadClient(): PublicClient {
   return readClient
 }
 
+type Credential = Awaited<ReturnType<typeof toWebAuthnCredential>>
+
 export interface Wallet {
   address: Hex
+  account: Awaited<ReturnType<typeof toCircleSmartAccount>>
   bundlerClient: ReturnType<typeof createBundlerClient>
+  /** Id of the passkey credential that signs for this wallet. */
+  credentialId: string
 }
 
-async function buildWallet(credential: Awaited<ReturnType<typeof toWebAuthnCredential>>): Promise<Wallet> {
+const credentialKey = (id: string) => `paaco.credential-address.${id}`
+
+/** A passkey added through recovery signs for the ORIGINAL wallet, so we remember which address it belongs to. */
+export function rememberCredentialAddress(credentialId: string, address: string) {
+  try {
+    localStorage.setItem(credentialKey(credentialId), address)
+  } catch {
+    // Convenience only: Circle's address mapping is the fallback.
+  }
+}
+
+function recallCredentialAddress(credentialId: string): Hex | undefined {
+  try {
+    return (localStorage.getItem(credentialKey(credentialId)) as Hex | null) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Splits a WebAuthn public key (hex) into the x and y coordinates Circle's address mapping expects. */
+export function publicKeyCoordinates(publicKey: string): { publicKeyX: string; publicKeyY: string } {
+  let hex = publicKey.replace(/^0x/, '')
+  if (hex.length === 130 && hex.startsWith('04')) hex = hex.slice(2)
+  return { publicKeyX: `0x${hex.slice(0, 64)}`, publicKeyY: `0x${hex.slice(64, 128)}` }
+}
+
+/** Best effort: asks Circle which wallet a recovered passkey belongs to. Never throws. */
+async function lookupMappedAddress(
+  client: ReturnType<typeof createPublicClient>,
+  credential: Credential,
+): Promise<Hex | undefined> {
+  try {
+    const extended = client.extend(modularWalletActions) as unknown as {
+      getAddressMapping: (p: unknown) => Promise<Array<{ walletAddress: Hex }>>
+    }
+    const found = await Promise.race([
+      extended.getAddressMapping({
+        owner: { type: OwnerIdentifierType.WebAuthn, identifier: publicKeyCoordinates(credential.publicKey) },
+      }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 4_000)),
+    ])
+    return found[0]?.walletAddress
+  } catch {
+    return undefined
+  }
+}
+
+export async function buildWallet(credential: Credential, forcedAddress?: Hex): Promise<Wallet> {
   const config = requireConfig()
   const transport = toModularTransport(`${config.clientUrl}/arcTestnet`, config.clientKey)
   const client = createPublicClient({ chain: arcTestnet, transport })
-  const account = await toCircleSmartAccount({ client, owner: toWebAuthnAccount({ credential }) })
+  const address =
+    forcedAddress ?? recallCredentialAddress(credential.id) ?? (await lookupMappedAddress(client, credential))
+  const account = await toCircleSmartAccount({ client, owner: toWebAuthnAccount({ credential }), address })
   const bundlerClient = createBundlerClient({ account, chain: arcTestnet, transport })
-  return { address: account.address, bundlerClient }
+  return { address: account.address, account, bundlerClient, credentialId: credential.id }
 }
 
-/** Registers a new passkey (username = phone number label) and derives its smart account. */
+export function passkeyConfig() {
+  const config = requireConfig()
+  return {
+    ...config,
+    passkeyTransport: toPasskeyTransport(config.clientUrl, config.clientKey),
+    modularTransport: toModularTransport(`${config.clientUrl}/arcTestnet`, config.clientKey),
+  }
+}
+
+/** Registers a new passkey (username = a display label) and derives its smart account. */
 export async function registerPasskeyWallet(username: string): Promise<Wallet> {
   const config = requireConfig()
   const credential = await toWebAuthnCredential({

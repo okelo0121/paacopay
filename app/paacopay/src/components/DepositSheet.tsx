@@ -37,9 +37,9 @@ export function DepositSheet({ vault, onClose }: Props) {
   const quoteReady = Boolean(vault) && debounced === amount && parsed > 0n && !exceeds
 
   const quote = useQuery({
-    queryKey: ['deposit-quote', vault?.address, debounced],
-    queryFn: async () => (await api.depositQuote(vault?.address ?? '', debounced)).quote,
-    enabled: quoteReady,
+    queryKey: ['deposit-quote', profile?.address, vault?.address, debounced],
+    queryFn: async () => (await api.depositQuote(profile?.address ?? '', vault?.address ?? '', debounced)).quote,
+    enabled: quoteReady && Boolean(profile),
     retry: false,
   })
 

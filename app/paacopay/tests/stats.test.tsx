@@ -32,6 +32,9 @@ const position: PositionView = {
 
 const state = vi.hoisted(() => ({ positions: [] as PositionView[] }))
 
+vi.mock('../src/state/session', () => ({
+  useSession: () => ({ profile: { address: '0xAabbeF1D3971c710276ed41eC791BbE14CdB8E88', label: 'test' } }),
+}))
 vi.mock('../src/lib/api', () => ({
   api: {
     vaults: () =>

@@ -1,5 +1,5 @@
 import { buildTxExplorerUrl } from '@/onchain-facts'
-import { ValidationError, validateUsdcAmount } from '../../server/validate'
+import { ValidationError, validateUsdcAmount } from '@/lib/validate'
 import { createReadOnlyAdapter, createWalletAdapter, getAppKit } from './adapters'
 import { ARC_TESTNET_ID, type Wallet } from './wallet'
 

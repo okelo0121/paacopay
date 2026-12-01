@@ -1,7 +1,8 @@
-import { Fingerprint, KeyRound, ShieldCheck } from 'lucide-react'
+import { Fingerprint, KeyRound, LifeBuoy, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Logo } from '@/components/Logo'
 import { Banner, Button } from '@/components/ui/primitives'
+import { isValidPhrase } from '@/lib/recovery'
 import { useSession } from '@/state/session'
 
 /** Stacked red coins, cropped by the card edge. Decorative only. */
@@ -26,9 +27,20 @@ function CoinStack() {
   )
 }
 
+const inputClass =
+  'min-h-12 w-full rounded-full bg-[#f1f1f1] px-5 text-base outline-none placeholder:text-[#a3a3aa]'
+
 export function SignIn() {
-  const { register, signIn, busy, error, configured, clearError } = useSession()
-  const [phone, setPhone] = useState('')
+  const { register, signIn, recover, busy, error, configured, clearError } = useSession()
+  const [mode, setMode] = useState<'start' | 'recover'>('start')
+  const [label, setLabel] = useState('')
+  const [phrase, setPhrase] = useState('')
+  const [address, setAddress] = useState('')
+
+  const switchMode = (next: 'start' | 'recover') => {
+    clearError()
+    setMode(next)
+  }
 
   return (
     <div className="relative flex min-h-[640px] flex-col items-center px-2 pb-72 pt-10 text-center lg:min-h-full lg:pt-16">
@@ -37,7 +49,7 @@ export function SignIn() {
       </div>
       <h1 className="headline max-w-[11ch] text-5xl sm:text-6xl">Make your money work smarter</h1>
       <p className="mt-4 max-w-sm text-pretty text-sm" style={{ color: 'var(--muted)' }}>
-        Save and send USDC with just a passkey. No seed phrase, no browser extension.
+        Save and send USDC with just a passkey. No seed phrase to memorize, no browser extension.
       </p>
 
       {!configured && (
@@ -46,52 +58,129 @@ export function SignIn() {
         </Banner>
       )}
 
-      <form
-        className="mt-8 w-full max-w-sm space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void register(phone)
-        }}
-      >
-        <label className="block text-left">
-          <span className="sr-only">Phone number</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="Phone number, e.g. +1 415 555 0100"
-            value={phone}
-            onChange={(event) => {
-              setPhone(event.target.value)
-              if (error) clearError()
-            }}
-            className="min-h-12 w-full rounded-full bg-[#f1f1f1] px-5 text-base tabular-nums outline-none placeholder:text-[#a3a3aa]"
-          />
-        </label>
-        <Button type="submit" full loading={busy} disabled={!configured || phone.trim().length < 8} className="min-h-14 text-base">
-          <Fingerprint className="size-5" aria-hidden />
-          Create account with passkey
-        </Button>
-        <button
-          type="button"
-          disabled={busy || !configured}
-          onClick={() => void signIn(phone)}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold disabled:opacity-40"
-          style={{ color: 'var(--muted)' }}
+      {mode === 'start' ? (
+        <form
+          className="mt-8 w-full max-w-sm space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void register(label)
+          }}
         >
-          <KeyRound className="size-4" aria-hidden />
-          Already have an account? Sign in with passkey
-        </button>
-        {error && (
-          <Banner tone="error" className="text-left">
-            {error}
-          </Banner>
-        )}
-      </form>
+          <label className="block text-left">
+            <span className="sr-only">Wallet name (optional)</span>
+            <input
+              type="text"
+              autoComplete="off"
+              maxLength={32}
+              placeholder="Wallet name (optional)"
+              value={label}
+              onChange={(event) => {
+                setLabel(event.target.value)
+                if (error) clearError()
+              }}
+              className={inputClass}
+            />
+          </label>
+          <Button type="submit" full loading={busy} disabled={!configured} className="min-h-14 text-base">
+            <Fingerprint className="size-5" aria-hidden />
+            Create wallet with passkey
+          </Button>
+          <div className="flex flex-col items-center">
+            <button
+              type="button"
+              disabled={busy || !configured}
+              onClick={() => void signIn()}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold disabled:opacity-40"
+              style={{ color: 'var(--muted)' }}
+            >
+              <KeyRound className="size-4" aria-hidden />
+              Already have a wallet? Sign in with passkey
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => switchMode('recover')}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold disabled:opacity-40"
+              style={{ color: 'var(--muted)' }}
+            >
+              <LifeBuoy className="size-4" aria-hidden />
+              Lost your passkey? Recover wallet
+            </button>
+          </div>
+          {error && (
+            <Banner tone="error" className="text-left">
+              {error}
+            </Banner>
+          )}
+        </form>
+      ) : (
+        <form
+          className="mt-8 w-full max-w-sm space-y-3 text-left"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void recover({ phrase, address, label })
+          }}
+        >
+          <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+            Enter your wallet address and 12-word recovery phrase. You will create a new passkey for the same wallet.
+          </p>
+          <label className="block">
+            <span className="sr-only">Wallet address</span>
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Wallet address (0x…)"
+              value={address}
+              onChange={(event) => {
+                setAddress(event.target.value)
+                if (error) clearError()
+              }}
+              className={`${inputClass} mono text-sm`}
+            />
+          </label>
+          <label className="block">
+            <span className="sr-only">Recovery phrase</span>
+            <textarea
+              rows={3}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="12-word recovery phrase"
+              value={phrase}
+              onChange={(event) => {
+                setPhrase(event.target.value)
+                if (error) clearError()
+              }}
+              className="w-full rounded-3xl bg-[#f1f1f1] px-5 py-3 text-base outline-none placeholder:text-[#a3a3aa]"
+            />
+          </label>
+          <Button
+            type="submit"
+            full
+            loading={busy}
+            disabled={!configured || !isValidPhrase(phrase) || !/^0x[0-9a-fA-F]{40}$/.test(address.trim())}
+            className="min-h-14 text-base"
+          >
+            Recover wallet
+          </Button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => switchMode('start')}
+            className="mx-auto flex min-h-11 items-center text-sm font-semibold"
+            style={{ color: 'var(--muted)' }}
+          >
+            Back
+          </button>
+          {error && <Banner tone="error">{error}</Banner>}
+        </form>
+      )}
 
       <p className="mt-6 flex max-w-sm items-start gap-2 text-left text-xs text-pretty" style={{ color: 'var(--subtle)' }}>
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Your phone number is an unverified label. Your passkey is what protects your wallet. Testnet only.
+        Your passkey protects your wallet and you get a recovery phrase to back it up. No phone number or account
+        needed. Testnet only.
       </p>
 
       <CoinStack />

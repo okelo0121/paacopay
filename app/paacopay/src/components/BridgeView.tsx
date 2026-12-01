@@ -24,7 +24,7 @@ import {
 import { trimDecimals } from '@/lib/money-format'
 import { describeWalletError } from '@/lib/wallet'
 import { useSession } from '@/state/session'
-import { ValidationError } from '../../server/validate'
+import { ValidationError } from '@/lib/validate'
 
 const SOURCE: PickerOption = { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca' }
 const DESTINATION_COLORS: Record<BridgeDestinationId, string> = { Base_Sepolia: '#0052ff', Ethereum_Sepolia: '#627eea' }

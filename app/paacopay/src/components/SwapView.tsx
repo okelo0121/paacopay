@@ -21,7 +21,7 @@ import {
 import { describeWalletError } from '@/lib/wallet'
 import { trimDecimals } from '@/lib/money-format'
 import { useSession } from '@/state/session'
-import { ValidationError } from '../../server/validate'
+import { ValidationError } from '@/lib/validate'
 
 const TOKEN_OPTIONS: Record<SwapToken, PickerOption> = {
   USDC: { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca' },

@@ -5,6 +5,7 @@ import { DepositSheet } from '@/components/DepositSheet'
 import { Earn } from '@/components/Earn'
 import { Assets } from '@/components/Home'
 import { ReceiveSheet } from '@/components/ReceiveSheet'
+import { RecoverySetup } from '@/components/RecoverySetup'
 import { SendSheet } from '@/components/SendSheet'
 import { SwapView } from '@/components/SwapView'
 import { SignIn } from '@/components/SignIn'
@@ -18,7 +19,8 @@ import type { PositionView, VaultView } from '@/lib/earn-model'
 import { SessionProvider, useSession } from '@/state/session'
 
 function Shell() {
-  const { status, profile, wallet, unlock, busy, error } = useSession()
+  const { status, profile, wallet, unlock, busy, error, recoveryPending, recoverySetupOpen, setRecoverySetupOpen, markRecoverySetUp } =
+    useSession()
   const signedIn = status !== 'loading' && status !== 'signedOut' && Boolean(profile)
 
   const [view, setView] = useState<View>('save')
@@ -87,6 +89,25 @@ function Shell() {
               </div>
             )}
             {error && <Banner tone="error">{error}</Banner>}
+            {recoveryPending && !recoverySetupOpen && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff3d6] p-3 pl-4">
+                <p className="text-xs text-pretty" style={{ color: 'var(--warn)' }}>
+                  Back up your wallet. Without a recovery phrase, losing your passkey means losing your funds.
+                </p>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button onClick={() => setRecoverySetupOpen(true)} className="shrink-0">
+                    Set up recovery
+                  </Button>
+                  <button
+                    className="min-h-11 px-3 text-xs font-semibold"
+                    style={{ color: 'var(--warn)' }}
+                    onClick={markRecoverySetUp}
+                  >
+                    Already done
+                  </button>
+                </div>
+              </div>
+            )}
 
             {view === 'save' && <Earn onDeposit={setDepositVault} onWithdraw={setWithdrawPosition} />}
             {view === 'assets' && (
@@ -126,6 +147,7 @@ function Shell() {
           <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
           <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
           <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
+          <RecoverySetup />
         </>
       )}
     </div>

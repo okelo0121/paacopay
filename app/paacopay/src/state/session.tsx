@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError, type Profile } from '@/lib/api'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
+import { isRecoveryMarkedDone, markRecoveryDone, recoverWallet } from '@/lib/recovery'
 import {
   describeWalletError,
   isWalletConfigured,
@@ -8,7 +8,12 @@ import {
   registerPasskeyWallet,
   type Wallet,
 } from '@/lib/wallet'
-import { ValidationError, normalizePhone } from '../../server/validate'
+
+export interface Profile {
+  address: string
+  /** Display name chosen at creation. Only a label: nothing is stored on a server. */
+  label: string
+}
 
 export type SessionStatus = 'loading' | 'signedOut' | 'locked' | 'ready'
 
@@ -30,30 +35,37 @@ interface SessionValue {
   error: string | null
   configured: boolean
   activity: ActivityItem[]
-  register: (phone: string) => Promise<void>
-  signIn: (phoneHint?: string) => Promise<void>
+  /** True until the recovery phrase was set up (or marked as done) for this wallet on this browser. */
+  recoveryPending: boolean
+  /** Opens the recovery setup sheet right after a wallet is created. */
+  recoverySetupOpen: boolean
+  setRecoverySetupOpen: (open: boolean) => void
+  markRecoverySetUp: () => void
+  register: (label?: string) => Promise<void>
+  signIn: () => Promise<void>
+  recover: (input: { phrase: string; address: string; label: string }) => Promise<void>
   unlock: () => Promise<Wallet | null>
-  signOut: () => Promise<void>
+  signOut: () => void
   addActivity: (item: Omit<ActivityItem, 'id' | 'at'>) => void
   clearError: () => void
 }
 
 const SessionContext = createContext<SessionValue | null>(null)
-const activityKey = (address: string) => `simplesave.activity.${address.toLowerCase()}`
-/** Remembers the phone label on this browser so an account can be re-linked if the server lost its records. */
-const phoneKey = (address: string) => `simplesave.phone.${address.toLowerCase()}`
+const activityKey = (address: string) => `paaco.activity.${address.toLowerCase()}`
+const labelKey = (address: string) => `paaco.label.${address.toLowerCase()}`
+const LAST_WALLET_KEY = 'paaco.last-wallet'
 
-function rememberPhone(address: string, phone: string) {
+function store(key: string, value: string) {
   try {
-    localStorage.setItem(phoneKey(address), phone)
+    localStorage.setItem(key, value)
   } catch {
-    // Optional convenience only.
+    // Convenience only.
   }
 }
 
-function recallPhone(address: string): string | null {
+function read(key: string): string | null {
   try {
-    return localStorage.getItem(phoneKey(address))
+    return localStorage.getItem(key)
   } catch {
     return null
   }
@@ -62,11 +74,23 @@ function recallPhone(address: string): string | null {
 function readActivity(address: string | undefined): ActivityItem[] {
   if (!address) return []
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(activityKey(address)) ?? '[]')
+    const parsed: unknown = JSON.parse(read(activityKey(address)) ?? '[]')
     return Array.isArray(parsed) ? (parsed as ActivityItem[]) : []
   } catch {
     return []
   }
+}
+
+/** A short random label, used when the user does not pick a name. Circle rejects duplicate names. */
+export function randomLabel(random: () => number = Math.random): string {
+  const suffix = Math.floor(random() * 0xffffff)
+    .toString(16)
+    .padStart(6, '0')
+  return `paaco-${suffix}`
+}
+
+function profileFor(address: string, fallbackLabel = 'My wallet'): Profile {
+  return { address, label: read(labelKey(address)) ?? fallbackLabel }
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -76,26 +100,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activityVersion, setActivityVersion] = useState(0)
+  const [recoveryVersion, setRecoveryVersion] = useState(0)
+  const [recoverySetupOpen, setRecoverySetupOpen] = useState(false)
 
+  // Restore the last wallet address so balances show before the passkey is tapped. No secrets are stored.
   useEffect(() => {
-    let cancelled = false
-    api
-      .me()
-      .then(({ profile: me }) => {
-        if (cancelled) return
-        setProfile(me)
-        setStatus('locked')
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('signedOut')
-      })
-    return () => {
-      cancelled = true
+    const last = read(LAST_WALLET_KEY)
+    if (last) {
+      setProfile(profileFor(last))
+      setStatus('locked')
+    } else {
+      setStatus('signedOut')
     }
   }, [])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- activityVersion is a refresh signal for localStorage
   const activity = useMemo(() => readActivity(profile?.address), [profile?.address, activityVersion])
+  // Read straight from storage each render; recoveryVersion state changes trigger the re-render.
+  void recoveryVersion
+  const recoveryPending = profile ? !isRecoveryMarkedDone(profile.address) : false
 
   const run = useCallback(async <T,>(action: () => Promise<T>): Promise<T | null> => {
     setBusy(true)
@@ -103,71 +126,62 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       return await action()
     } catch (caught) {
-      setError(
-        caught instanceof ValidationError || caught instanceof ApiError ? caught.message : describeWalletError(caught),
-      )
+      setError(describeWalletError(caught))
       return null
     } finally {
       setBusy(false)
     }
   }, [])
 
-  /** Signs in with an unlocked passkey wallet, re-linking the phone label when the server has no record. */
-  const finishSignIn = useCallback(async (unlocked: Wallet, phoneHint?: string) => {
-    let me: Profile
-    try {
-      me = (await api.login(unlocked.address)).profile
-    } catch (caught) {
-      if (!(caught instanceof ApiError) || caught.status !== 404) throw caught
-      const saved = recallPhone(unlocked.address) ?? (phoneHint?.trim() ? phoneHint : null)
-      if (!saved) {
-        throw new Error(
-          'Your passkey works, but the server has no record of it yet. Enter your phone number above, then tap "Sign in with passkey" again.',
-        )
-      }
-      const phone = normalizePhone(saved)
-      me = (await api.register(phone, unlocked.address)).profile
-      rememberPhone(unlocked.address, phone)
-    }
+  const enter = useCallback((unlocked: Wallet, label?: string) => {
+    if (label) store(labelKey(unlocked.address), label)
+    store(LAST_WALLET_KEY, unlocked.address)
     setWallet(unlocked)
-    setProfile(me)
+    setProfile(profileFor(unlocked.address, label ?? 'My wallet'))
     setStatus('ready')
   }, [])
 
   const register = useCallback(
-    async (phoneInput: string) => {
+    async (labelInput?: string) => {
       await run(async () => {
         if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
-        const phone = normalizePhone(phoneInput)
+        const label = labelInput?.trim() || randomLabel()
         let created: Wallet
         try {
-          created = await registerPasskeyWallet(phone)
+          created = await registerPasskeyWallet(label)
         } catch (caught) {
-          // Circle already holds a passkey for this username (an earlier attempt got that far): use it instead.
           if (caught instanceof Error && /username is duplicated/i.test(caught.message)) {
-            await finishSignIn(await loginPasskeyWallet(), phone)
-            return
+            throw new Error('That name is already taken. Pick another name, or leave it blank for a random one.')
           }
           throw caught
         }
-        const { profile: me } = await api.register(phone, created.address)
-        rememberPhone(created.address, phone)
-        setWallet(created)
-        setProfile(me)
-        setStatus('ready')
+        enter(created, label)
+        // A new wallet should back itself up straight away.
+        setRecoverySetupOpen(true)
       })
     },
-    [run, finishSignIn],
+    [run, enter],
   )
 
-  const signIn = useCallback(
-    async (phoneHint?: string) => {
+  const signIn = useCallback(async () => {
+    await run(async () => {
+      if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
+      enter(await loginPasskeyWallet())
+    })
+  }, [run, enter])
+
+  const recover = useCallback(
+    async (input: { phrase: string; address: string; label: string }) => {
       await run(async () => {
         if (!isWalletConfigured()) throw new Error('Add VITE_CLIENT_KEY to .env and restart the dev server.')
-        await finishSignIn(await loginPasskeyWallet(), phoneHint)
+        const recovered = await recoverWallet(input)
+        // The phrase was just used, so recovery is clearly set up for this wallet.
+        markRecoveryDone(recovered.address)
+        setRecoveryVersion((version) => version + 1)
+        enter(recovered, input.label.trim() || undefined)
       })
     },
-    [run, finishSignIn],
+    [run, enter],
   )
 
   const unlock = useCallback(async () => {
@@ -183,8 +197,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })
   }, [wallet, profile, run])
 
-  const signOut = useCallback(async () => {
-    await api.logout().catch(() => undefined)
+  const signOut = useCallback(() => {
+    try {
+      localStorage.removeItem(LAST_WALLET_KEY)
+    } catch {
+      // Ignore.
+    }
     setWallet(null)
     setProfile(null)
     setError(null)
@@ -197,15 +215,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!profile) return
       const current = readActivity(profile.address)
       const next = [{ ...item, id: `${item.txHash}-${current.length}`, at: Date.now() }, ...current].slice(0, 25)
-      try {
-        localStorage.setItem(activityKey(profile.address), JSON.stringify(next))
-      } catch {
-        // Activity history is a convenience; ignore storage failures.
-      }
+      store(activityKey(profile.address), JSON.stringify(next))
       setActivityVersion((version) => version + 1)
     },
     [profile],
   )
+
+  const markRecoverySetUp = useCallback(() => {
+    if (!profile) return
+    markRecoveryDone(profile.address)
+    setRecoveryVersion((version) => version + 1)
+  }, [profile])
 
   const value = useMemo<SessionValue>(
     () => ({
@@ -216,14 +236,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       error,
       configured: isWalletConfigured(),
       activity,
+      recoveryPending,
+      recoverySetupOpen,
+      setRecoverySetupOpen,
+      markRecoverySetUp,
       register,
       signIn,
+      recover,
       unlock,
       signOut,
       addActivity,
       clearError: () => setError(null),
     }),
-    [status, profile, wallet, busy, error, activity, register, signIn, unlock, signOut, addActivity],
+    [
+      status,
+      profile,
+      wallet,
+      busy,
+      error,
+      activity,
+      recoveryPending,
+      recoverySetupOpen,
+      markRecoverySetUp,
+      register,
+      signIn,
+      recover,
+      unlock,
+      signOut,
+      addActivity,
+    ],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

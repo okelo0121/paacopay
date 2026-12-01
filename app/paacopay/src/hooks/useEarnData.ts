@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { api } from '@/lib/api'
 import type { PositionView, VaultView } from '@/lib/earn-model'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
+import { useSession } from '@/state/session'
 
 export function useVaults(enabled = true) {
   return useQuery({
@@ -14,11 +15,12 @@ export function useVaults(enabled = true) {
 }
 
 export function usePositions(enabled = true) {
+  const address = useSession().profile?.address
   return useQuery({
-    queryKey: ['positions'],
-    queryFn: async () => (await api.positions()).positions,
+    queryKey: ['positions', address],
+    queryFn: async () => (await api.positions(address ?? '')).positions,
     retry: 1,
-    enabled,
+    enabled: enabled && Boolean(address),
     refetchInterval: 30_000,
   })
 }

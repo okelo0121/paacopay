@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function WithdrawSheet({ position, onClose }: Props) {
-  const { wallet, unlock, addActivity } = useSession()
+  const { profile, wallet, unlock, addActivity } = useSession()
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('')
   const [pending, setPending] = useState(false)
@@ -42,9 +42,9 @@ export function WithdrawSheet({ position, onClose }: Props) {
   const exceeds = parsed > balanceRaw
 
   const quote = useQuery({
-    queryKey: ['withdraw-quote', position?.vaultAddress, debounced],
-    queryFn: async () => (await api.withdrawQuote(position?.vaultAddress ?? '', debounced)).quote,
-    enabled: Boolean(position) && debounced === amount && parsed > 0n && !exceeds,
+    queryKey: ['withdraw-quote', profile?.address, position?.vaultAddress, debounced],
+    queryFn: async () => (await api.withdrawQuote(profile?.address ?? '', position?.vaultAddress ?? '', debounced)).quote,
+    enabled: Boolean(position) && Boolean(profile) && debounced === amount && parsed > 0n && !exceeds,
     retry: false,
   })
 
