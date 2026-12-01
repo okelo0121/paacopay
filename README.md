@@ -6,7 +6,7 @@ This repository contains the Paaco Pay marketing site and payment app:
 - `/yield` - yield information page
 - `/app` - payment app
 
-## Combined frontend deployment
+## Combined frontend deployment.
 
 The Vercel project root is this repository root. Its install command installs the marketing dependencies and the app dependencies from `app/paacopay/bun.lock`. Build both frontends and assemble their static output with:
 
