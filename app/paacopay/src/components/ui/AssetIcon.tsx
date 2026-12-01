@@ -1,6 +1,15 @@
 import NetworkArc from '@web3icons/react/icons/networks/NetworkArc'
+import NetworkArbitrumSepolia from '@web3icons/react/icons/networks/NetworkArbitrumSepolia'
+import NetworkAvalancheFuji from '@web3icons/react/icons/networks/NetworkAvalancheFuji'
 import NetworkBase from '@web3icons/react/icons/networks/NetworkBase'
 import NetworkEthereum from '@web3icons/react/icons/networks/NetworkEthereum'
+import NetworkInk from '@web3icons/react/icons/networks/NetworkInk'
+import NetworkLineaSepolia from '@web3icons/react/icons/networks/NetworkLineaSepolia'
+import NetworkMonad from '@web3icons/react/icons/networks/NetworkMonad'
+import NetworkOptimismSepolia from '@web3icons/react/icons/networks/NetworkOptimismSepolia'
+import NetworkPolygonAmoy from '@web3icons/react/icons/networks/NetworkPolygonAmoy'
+import NetworkSonic from '@web3icons/react/icons/networks/NetworkSonic'
+import NetworkUnichain from '@web3icons/react/icons/networks/NetworkUnichain'
 import TokenEURC from '@web3icons/react/icons/tokens/TokenEURC'
 import TokenUSDC from '@web3icons/react/icons/tokens/TokenUSDC'
 import type { ComponentType } from 'react'
@@ -14,6 +23,15 @@ const NETWORKS: Record<string, IconComponent> = {
   Arc_Testnet: NetworkArc,
   Base_Sepolia: NetworkBase,
   Ethereum_Sepolia: NetworkEthereum,
+  Arbitrum_Sepolia: NetworkArbitrumSepolia,
+  Optimism_Sepolia: NetworkOptimismSepolia,
+  Avalanche_Fuji: NetworkAvalancheFuji,
+  Polygon_Amoy_Testnet: NetworkPolygonAmoy,
+  Unichain_Sepolia: NetworkUnichain,
+  Linea_Sepolia: NetworkLineaSepolia,
+  Ink_Testnet: NetworkInk,
+  Monad_Testnet: NetworkMonad,
+  Sonic_Testnet: NetworkSonic,
 }
 
 export function hasTokenIcon(token: string | undefined): boolean {

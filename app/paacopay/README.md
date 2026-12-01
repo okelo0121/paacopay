@@ -11,7 +11,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - See your USDC balance and send USDC to any address. The small network fee is paid in USDC from your wallet.
 - Browse USDC vaults, deposit, track your position, and withdraw.
 - Swap between USDC and EURC.
-- Bridge USDC to Base Sepolia or Ethereum Sepolia.
+- Bridge USDC from Arc Testnet to any EVM testnet Circle supports (the list is read from Circle, so it stays current). EURC is offered only on routes Circle lists for it.
 - Use it comfortably on a phone: a dedicated mobile layout with a bottom bar, plus light and dark themes (follows your phone, or choose in Settings).
 
 The app is testnet only. Earn, swap and bridge are prototypes, not investment advice.
