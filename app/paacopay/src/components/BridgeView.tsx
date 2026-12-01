@@ -27,13 +27,15 @@ import { describeWalletError } from '@/lib/wallet'
 import { useSession } from '@/state/session'
 import { ValidationError } from '@/lib/validate'
 
-const SOURCE: PickerOption = { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca' }
+const SOURCE: PickerOption = { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca', token: 'USDC', network: 'Arc_Testnet' }
 const DESTINATION_COLORS: Record<BridgeDestinationId, string> = { Base_Sepolia: '#0052ff', Ethereum_Sepolia: '#627eea' }
 const DESTINATION_OPTIONS: PickerOption[] = BRIDGE_DESTINATIONS.map((destination) => ({
   id: destination.id,
   label: 'USDC',
   sublabel: destination.label,
   color: DESTINATION_COLORS[destination.id],
+  token: 'USDC',
+  network: destination.id,
 }))
 
 const SPEEDS: { id: BridgeSpeed; label: string; hint: string }[] = [

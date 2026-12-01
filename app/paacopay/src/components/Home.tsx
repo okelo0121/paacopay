@@ -1,4 +1,5 @@
 import { ArrowDown, DollarSign } from 'lucide-react'
+import { AssetIcon } from '@/components/ui/AssetIcon'
 import { Money } from '@/components/Sidebar'
 import { Button, Skeleton } from '@/components/ui/primitives'
 import { useTokenBalance } from '@/hooks/useTokenBalance'
@@ -20,20 +21,13 @@ interface AssetRowProps {
   symbol: string
   name: string
   amount: string
-  tone: string
   hidden: boolean
 }
 
-function AssetRow({ symbol, name, amount, tone, hidden }: AssetRowProps) {
+function AssetRow({ symbol, name, amount, hidden }: AssetRowProps) {
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-surface p-3.5">
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-        style={{ background: tone }}
-        aria-hidden
-      >
-        {symbol.slice(0, 1)}
-      </span>
+      <AssetIcon token={symbol} network="Arc_Testnet" size={44} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{symbol}</span>
         <span className="block truncate text-xs" style={{ color: 'var(--muted)' }}>
@@ -92,10 +86,10 @@ export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden,
       {(hasUsdc || hasEurc) && (
         <ul className="space-y-2" aria-label="Your assets">
           {hasUsdc && walletRaw !== undefined && (
-            <AssetRow symbol="USDC" name="USD Coin" amount={formatUsdc(walletRaw)} tone="#2775ca" hidden={hidden} />
+            <AssetRow symbol="USDC" name="USD Coin" amount={formatUsdc(walletRaw)} hidden={hidden} />
           )}
           {hasEurc && eurc.raw !== undefined && (
-            <AssetRow symbol="EURC" name="Euro Coin" amount={formatUsdc(eurc.raw)} tone="#0b3a8f" hidden={hidden} />
+            <AssetRow symbol="EURC" name="Euro Coin" amount={formatUsdc(eurc.raw)} hidden={hidden} />
           )}
         </ul>
       )}

@@ -1,14 +1,20 @@
 import { ChevronDown, Check } from 'lucide-react'
 import { useState } from 'react'
+import { AssetIcon, hasTokenIcon } from '@/components/ui/AssetIcon'
 
 export interface PickerOption {
   id: string
   label: string
   sublabel?: string
   color: string
+  /** Token whose real logo to show (USDC, EURC). Falls back to a colored initial. */
+  token?: string
+  /** Network badge shown on the corner of the token logo. */
+  network?: string
 }
 
 function Avatar({ option, size = 36 }: { option: PickerOption; size?: number }) {
+  if (hasTokenIcon(option.token)) return <AssetIcon token={option.token as string} network={option.network} size={size} />
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"

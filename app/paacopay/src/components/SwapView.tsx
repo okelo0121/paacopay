@@ -25,8 +25,8 @@ import { useSession } from '@/state/session'
 import { ValidationError } from '@/lib/validate'
 
 const TOKEN_OPTIONS: Record<SwapToken, PickerOption> = {
-  USDC: { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca' },
-  EURC: { id: 'EURC', label: 'EURC', sublabel: 'Arc Testnet', color: '#1b4fd1' },
+  USDC: { id: 'USDC', label: 'USDC', sublabel: 'Arc Testnet', color: '#2775ca', token: 'USDC' },
+  EURC: { id: 'EURC', label: 'EURC', sublabel: 'Arc Testnet', color: '#1b4fd1', token: 'EURC' },
 }
 const OPTIONS = SWAP_TOKENS.map((token) => TOKEN_OPTIONS[token])
 
