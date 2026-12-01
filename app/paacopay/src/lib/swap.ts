@@ -1,3 +1,4 @@
+import { trimFee } from '@/lib/fees'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { ValidationError, validateUsdcAmount } from '@/lib/validate'
 import { createReadOnlyAdapter, createWalletAdapter, getAppKit } from './adapters'
@@ -26,6 +27,8 @@ export interface SwapQuote {
   /** Output per 1 unit of input, or undefined when it cannot be computed. */
   rate: number | undefined
   providerFee: { amount: string; token: string } | undefined
+  /** Estimated network (gas) fee in USDC, paid by the wallet. */
+  networkFee?: string
   provider: string | undefined
 }
 
@@ -60,6 +63,10 @@ export function mapSwapEstimate(raw: unknown, input: SwapInput): SwapQuote {
   const fee = Array.isArray(estimate.fees)
     ? estimate.fees.find((entry): entry is Record<string, unknown> => isRecord(entry) && entry.type === 'provider')
     : undefined
+  const gas = Array.isArray(estimate.fees)
+    ? estimate.fees.filter((entry): entry is Record<string, unknown> => isRecord(entry) && entry.type === 'gas')
+    : []
+  const gasTotal = gas.reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0)
   return {
     amountIn: input.amount,
     tokenIn: input.tokenIn,
@@ -68,6 +75,7 @@ export function mapSwapEstimate(raw: unknown, input: SwapInput): SwapQuote {
     minOut: text(limit.amount),
     rate: inValue > 0 && outValue > 0 ? outValue / inValue : undefined,
     providerFee: fee && text(fee.amount) && text(fee.token) ? { amount: String(fee.amount), token: String(fee.token) } : undefined,
+    networkFee: gasTotal > 0 ? trimFee(gasTotal) : undefined,
     provider: text(route.provider),
   }
 }

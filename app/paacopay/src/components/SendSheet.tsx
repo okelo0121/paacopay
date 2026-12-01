@@ -1,10 +1,10 @@
-import { maxSpendableUsdc } from '@/lib/fees'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Banner, AmountInput, Button, Row, Sheet } from '@/components/ui/primitives'
 import { displayUsdc } from '@/hooks/useUsdcBalance'
-import { describeWalletError, explorerTxUrl, sendUsdc } from '@/lib/wallet'
+import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { describeWalletError, estimateSendFee, explorerTxUrl, sendUsdc } from '@/lib/wallet'
 import { useSession } from '@/state/session'
 import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
 
@@ -25,6 +25,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
   const [step, setStep] = useState<Step>('form')
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<string | null>(null)
+  const [feePaid, setFeePaid] = useState<string | undefined>()
 
   const reset = () => {
     setTo('')
@@ -32,12 +33,28 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
     setStep('form')
     setError(null)
     setTxHash(null)
+    setFeePaid(undefined)
   }
   const close = () => {
     if (step === 'pending') return
     onClose()
     setTimeout(reset, 250)
   }
+
+  const recipientForFee = (() => {
+    try {
+      return normalizeAddress(to.trim())
+    } catch {
+      return undefined
+    }
+  })()
+  const fee = useQuery({
+    queryKey: ['send-fee', wallet?.address, recipientForFee, amount],
+    queryFn: () => estimateSendFee(wallet as NonNullable<typeof wallet>, recipientForFee as `0x${string}`, amount),
+    enabled: step === 'review' && Boolean(wallet) && Boolean(recipientForFee),
+    retry: false,
+    staleTime: 15_000,
+  })
 
   const review = () => {
     try {
@@ -68,6 +85,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       const recipient = normalizeAddress(to.trim())
       const result = await sendUsdc(signer, recipient, amount)
       setTxHash(result.txHash)
+      setFeePaid(result.feeUsdc)
       addActivity({ kind: 'send', amount, label: `Sent to ${recipient.slice(0, 6)}...${recipient.slice(-4)}`, txHash: result.txHash })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       setStep('done')
@@ -116,7 +134,18 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
             <Row label="To" value={<span className="mono text-xs">{recipientShort}</span>} />
             <Row label="Amount" value={`${amount} USDC`} strong />
             <Row label="Network" value="Arc Testnet" />
-            <Row label="Network fee" value="Paid in USDC from your wallet" />
+            <Row
+              label="Network fee"
+              value={
+                fee.data
+                  ? networkFeeLabel(fee.data)
+                  : wallet
+                    ? fee.isFetching
+                      ? 'Estimating...'
+                      : 'Paid in USDC from your wallet'
+                    : 'Paid in USDC from your wallet. The exact fee shows after you approve.'
+              }
+            />
           </div>
           <Banner tone="info">
             Check the address carefully. Transfers cannot be undone. You will be asked to approve with your passkey.
@@ -139,7 +168,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
           <div>
             <p className="display text-xl font-bold">Sent {amount} USDC</p>
             <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-              Confirmed on Arc Testnet. The network fee was paid in USDC from your wallet.
+              Confirmed on Arc Testnet. {feePaid ? `Network fee paid: ${feePaid} USDC.` : 'The network fee was paid in USDC from your wallet.'}
             </p>
           </div>
           <a

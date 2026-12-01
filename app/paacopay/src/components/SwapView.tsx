@@ -1,4 +1,4 @@
-import { maxSpendableUsdc } from '@/lib/fees'
+import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpDown, CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
@@ -202,7 +202,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
           label="Swap fee"
           value={quoteReady && q?.providerFee ? `${trimDecimals(q.providerFee.amount, 6)} ${q.providerFee.token}` : '—'}
         />
-        <Row label="Network fee" value="Paid in USDC from your wallet" />
+        <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
       </section>
 
       {quoteError && <Banner tone="warn">{quoteError}</Banner>}

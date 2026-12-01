@@ -1,4 +1,4 @@
-import { maxSpendableUsdc } from '@/lib/fees'
+import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, Check, CheckCircle2, ExternalLink, Loader2, Wallet } from 'lucide-react'
 import { useState } from 'react'
@@ -321,7 +321,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
 
       <section className="rounded-2xl bg-[#f5f5f5] p-4" aria-label="Bridge details">
         <Row label="Forwarding fee" value={quoteReady && q ? `${trimDecimals(q.forwarderFee)} USDC` : '—'} />
-        <Row label="Network fee" value="Paid in USDC from your wallet" />
+        <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
         <Row label="Arrives on" value={destinationName} />
       </section>
 

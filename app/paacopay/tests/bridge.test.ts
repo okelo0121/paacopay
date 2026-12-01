@@ -41,9 +41,10 @@ describe('mapBridgeEstimate', () => {
   it('shows zero received when fees swallow the amount', () => {
     expect(mapBridgeEstimate(live, { amount: '0.05', speed: 'FAST' }).receive).toBe('0')
   })
-  it('ignores sponsored gas fees', () => {
+  it('keeps the network fee out of the amount received and reports it separately', () => {
     const quote = mapBridgeEstimate(live, { amount: '10', speed: 'SLOW' })
     expect(quote.receive).toBe('9.947165')
+    expect(quote.networkFee).toBe('0.0171')
   })
   it('survives a malformed estimate', () => {
     expect(mapBridgeEstimate(undefined, { amount: '1', speed: 'FAST' })).toEqual({

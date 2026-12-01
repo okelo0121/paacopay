@@ -41,9 +41,10 @@ describe('mapSwapEstimate', () => {
     expect(quote.providerFee).toEqual({ amount: '0.0002', token: 'USDC' })
     expect(quote.provider).toBe('lifi')
   })
-  it('does not show the gas fee, which is sponsored', () => {
+  it('reports the network (gas) fee separately from the swap fee', () => {
     const quote = mapSwapEstimate(live, { tokenIn: 'USDC', tokenOut: 'EURC', amount: '1' })
-    expect(JSON.stringify(quote)).not.toContain('0.0235')
+    expect(quote.networkFee).toBe('0.0236')
+    expect(quote.providerFee?.amount).toBe('0.0002')
   })
   it('survives an empty or malformed estimate', () => {
     const quote = mapSwapEstimate(null, { tokenIn: 'USDC', tokenOut: 'EURC', amount: '1' })

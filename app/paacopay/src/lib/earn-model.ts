@@ -48,6 +48,8 @@ export interface DepositQuoteView {
   sharePrice: string
   apy: number
   fees: FeeView[]
+  /** Estimated network fee in USDC (paid by the wallet), when the service reports one. */
+  networkFee?: string
   warnings: string[]
 }
 
@@ -59,8 +61,11 @@ export interface WithdrawQuoteView {
   maxWithdrawable: string
   sharePrice: string
   fees: FeeView[]
+  networkFee?: string
   warnings: string[]
 }
+
+import { sumGasFees } from './fees'
 
 type Rec = Record<string, unknown>
 
@@ -161,6 +166,7 @@ export function mapDepositQuote(raw: unknown): DepositQuoteView | null {
     sharePrice: str(raw.sharePrice, '1'),
     apy: num(raw.currentApy),
     fees: feesOf(raw.fees),
+    networkFee: sumGasFees(raw.gasFees),
     warnings: warningsOf(raw),
   }
 }
@@ -175,6 +181,7 @@ export function mapWithdrawQuote(raw: unknown): WithdrawQuoteView | null {
     maxWithdrawable: amountOf(raw.maxWithdrawable),
     sharePrice: str(raw.sharePrice, '1'),
     fees: feesOf(raw.fees),
+    networkFee: sumGasFees(raw.gasFees),
     warnings: warningsOf(raw),
   }
 }

@@ -1,4 +1,4 @@
-import { maxSpendableUsdc } from '@/lib/fees'
+import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -101,7 +101,7 @@ export function DepositSheet({ vault, onClose }: Props) {
                 />
               </>
             )}
-            <Row label="Network fee" value="Paid in USDC from your wallet" />
+            <Row label="Network fee" value={networkFeeLabel(quote.data?.networkFee)} />
           </div>
 
           {exceeds && <Banner tone="error">That is more USDC than you have in your wallet.</Banner>}

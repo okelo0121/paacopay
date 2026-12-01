@@ -14,6 +14,7 @@ import { createBundlerClient, toWebAuthnAccount } from 'viem/account-abstraction
 import { arcTestnet } from 'viem/chains'
 import { buildTxExplorerUrl, getUsdc } from '@/onchain-facts'
 import { parseUsdc } from '@/onchain-money'
+import { gasCostToUsdc } from './fees'
 import { readTransport } from './rpc'
 import { createSmartAccountProvider } from './eip5792-shim'
 
@@ -176,6 +177,8 @@ export async function getUsdcBalance(address: Hex): Promise<bigint> {
 export interface SendResult {
   txHash: Hex
   userOpHash: Hex
+  /** Network fee actually paid, in USDC, when the receipt reports it. */
+  feeUsdc?: string
 }
 
 /** USDC transfer: one user operation signed with the passkey. The network fee is paid from the wallet's USDC. */
@@ -185,9 +188,26 @@ export async function sendUsdc(wallet: Wallet, to: Hex, amount: string): Promise
   const userOpHash = await wallet.bundlerClient.sendUserOperation({
     calls: [encodeTransfer(to, usdcAddress(), value)],
   })
-  const { success, receipt } = await wallet.bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
+  const { success, receipt, actualGasCost } = await wallet.bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
   if (!success) throw new Error('The transfer was reverted onchain.')
-  return { txHash: receipt.transactionHash, userOpHash }
+  return {
+    txHash: receipt.transactionHash,
+    userOpHash,
+    feeUsdc: typeof actualGasCost === 'bigint' ? gasCostToUsdc(actualGasCost) : undefined,
+  }
+}
+
+/** Estimates the network fee (USDC) for a transfer. Returns undefined if the estimate is unavailable. */
+export async function estimateSendFee(wallet: Wallet, to: Hex, amount: string): Promise<string | undefined> {
+  try {
+    const value = parseUsdc(amount)
+    const gas = await wallet.bundlerClient.estimateUserOperationGas({ calls: [encodeTransfer(to, usdcAddress(), value)] })
+    const prices = await getUserOperationGasPrice(wallet.bundlerClient)
+    const units = gas.preVerificationGas + gas.verificationGasLimit + gas.callGasLimit
+    return gasCostToUsdc(units * BigInt(prices.medium.maxFeePerGas))
+  } catch {
+    return undefined
+  }
 }
 
 /** EIP-1193 provider for Earn Kit: batches approve + deposit into one user operation (the wallet pays the network fee in USDC). */

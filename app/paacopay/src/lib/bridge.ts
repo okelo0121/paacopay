@@ -1,3 +1,4 @@
+import { sumGasFees } from '@/lib/fees'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
 import { createReadOnlyAdapter, createWalletAdapter, getAppKit } from './adapters'
@@ -25,6 +26,8 @@ export interface BridgeQuote {
   /** Estimated USDC that arrives, after USDC-denominated fees. "0" when the fees swallow the amount. */
   receive: string
   speed: BridgeSpeed
+  /** Estimated network fee in USDC for the steps on Arc (approve, burn), paid by the wallet. */
+  networkFee?: string
 }
 
 /** The four user-visible stages of a forwarded CCTP transfer. */
@@ -90,6 +93,7 @@ export function mapBridgeEstimate(raw: unknown, input: Pick<BridgeInput, 'amount
     forwarderFee: formatUsdc(forwarder),
     receive: formatUsdc(gross > usdcFees ? gross - usdcFees : 0n),
     speed: input.speed,
+    networkFee: sumGasFees(estimate.gasFees),
   }
 }
 

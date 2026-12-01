@@ -1,3 +1,4 @@
+import { networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -118,7 +119,7 @@ export function WithdrawSheet({ position, onClose }: Props) {
             ) : (
               !quote.isFetching && <Row label="You receive" value="Enter an amount" />
             )}
-            <Row label="Network fee" value="Paid in USDC from your wallet" />
+            <Row label="Network fee" value={networkFeeLabel(quote.data?.networkFee)} />
           </div>
 
           {exceeds && <Banner tone="error">That is more than your current position.</Banner>}
