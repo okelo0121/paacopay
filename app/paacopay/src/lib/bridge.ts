@@ -71,7 +71,7 @@ export function validateBridge(
   return { recipient, value }
 }
 
-/** Maps the kit's estimate to the fields the UI shows. Gas is sponsored, so only USDC fees reduce the amount received. */
+/** Maps the kit's estimate to the fields the UI shows. Only USDC fees reduce the amount received; the network fee is paid separately. */
 export function mapBridgeEstimate(raw: unknown, input: Pick<BridgeInput, 'amount' | 'speed'>): BridgeQuote {
   const estimate = isRecord(raw) ? raw : {}
   const fees = Array.isArray(estimate.fees) ? estimate.fees.filter(isRecord) : []

@@ -48,7 +48,7 @@ export function validateSwap(input: SwapInput, balanceRaw?: bigint): bigint {
   return value
 }
 
-/** Maps the kit's estimate to the few fields the UI shows. Gas is sponsored, so the gas fee is left out. */
+/** Maps the kit's estimate to the few fields the UI shows. The network fee is shown separately. */
 export function mapSwapEstimate(raw: unknown, input: SwapInput): SwapQuote {
   const estimate = isRecord(raw) ? raw : {}
   const out = isRecord(estimate.estimatedOutput) ? estimate.estimatedOutput : {}

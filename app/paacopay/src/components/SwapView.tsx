@@ -1,3 +1,4 @@
+import { maxSpendableUsdc } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpDown, CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
@@ -121,7 +122,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
           <CheckCircle2 className="size-12" style={{ color: 'var(--success)' }} aria-hidden />
           <p className="headline text-3xl">Swapped</p>
           <p className="text-sm" style={{ color: 'var(--muted)' }}>
-            {amount} {tokenIn} for {outcome.amountOut ? `${trimDecimals(outcome.amountOut)} ${tokenOut}` : tokenOut}. No gas was charged.
+            {amount} {tokenIn} for {outcome.amountOut ? `${trimDecimals(outcome.amountOut)} ${tokenOut}` : tokenOut}. The network fee was paid in USDC from your wallet.
           </p>
           <a
             href={outcome.explorerUrl}
@@ -153,7 +154,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
         <div className="flex justify-end">
           <button
             disabled={balanceIn.formatted === undefined}
-            onClick={() => balanceIn.formatted && setAmount(trimDecimals(balanceIn.formatted))}
+            onClick={() => balanceIn.raw !== undefined && setAmount(trimDecimals(tokenIn === 'USDC' ? maxSpendableUsdc(balanceIn.raw) : (balanceIn.formatted ?? '0')))}
             className="min-h-9 text-sm font-semibold disabled:opacity-40"
           >
             MAX <span style={{ color: 'var(--subtle)' }}>{balanceIn.formatted === undefined ? '0' : displayUsdc(balanceIn.formatted)}</span>
@@ -201,7 +202,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
           label="Swap fee"
           value={quoteReady && q?.providerFee ? `${trimDecimals(q.providerFee.amount, 6)} ${q.providerFee.token}` : '—'}
         />
-        <Row label="Network fee" value="Sponsored (free)" />
+        <Row label="Network fee" value="Paid in USDC from your wallet" />
       </section>
 
       {quoteError && <Banner tone="warn">{quoteError}</Banner>}

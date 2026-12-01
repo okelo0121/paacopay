@@ -100,9 +100,9 @@ describe('DepositSheet', () => {
     expect((button as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('shows the sponsored network fee and testnet notice for an active vault', () => {
+  it('shows the network fee note and testnet notice for an active vault', () => {
     renderSheet(vaults[0] as VaultView)
-    expect(screen.getByText('Sponsored (free)')).toBeTruthy()
+    expect(screen.getByText('Paid in USDC from your wallet')).toBeTruthy()
     expect(screen.getByText(/not investment advice/)).toBeTruthy()
   })
 })

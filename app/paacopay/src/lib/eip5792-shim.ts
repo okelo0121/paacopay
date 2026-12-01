@@ -4,7 +4,7 @@ import { toHex, type EIP1193Provider, type Hex } from 'viem'
  * EIP-1193 provider that makes a Circle Modular Wallet look like an
  * EIP-5792 wallet. Earn Kit's viem adapter detects `wallet_getCapabilities`
  * atomic support and then submits `[approve, deposit]` through
- * `wallet_sendCalls`. Here that becomes ONE sponsored (paymaster) user
+ * `wallet_sendCalls`. Here that becomes ONE user
  * operation, so the user sees a single passkey prompt and pays no gas.
  */
 
@@ -27,7 +27,7 @@ export interface UserOpReceiptLike {
 
 /** The slice of a viem bundler client the provider needs. */
 export interface BundlerLike {
-  sendUserOperation(params: { calls: readonly UserOpCall[]; paymaster: true }): Promise<Hex>
+  sendUserOperation(params: { calls: readonly UserOpCall[] }): Promise<Hex>
   getUserOperationReceipt(params: { hash: Hex }): Promise<UserOpReceiptLike>
   waitForUserOperationReceipt(params: { hash: Hex }): Promise<UserOpReceiptLike>
 }
@@ -102,7 +102,7 @@ export function createSmartAccountProvider(options: SmartAccountProviderOptions)
         }
         assertChain(batch.chainId)
         if (!batch.calls?.length) throw new ProviderRpcError('wallet_sendCalls needs at least one call.', -32602)
-        const id = await bundler.sendUserOperation({ calls: batch.calls.map(toUserOpCall), paymaster: true })
+        const id = await bundler.sendUserOperation({ calls: batch.calls.map(toUserOpCall) })
         return { id }
       }
 
@@ -139,7 +139,7 @@ export function createSmartAccountProvider(options: SmartAccountProviderOptions)
         if (tx.from !== undefined && !sameAddress(tx.from)) {
           throw new ProviderRpcError('The sender does not match the connected smart account.', 4100)
         }
-        const hash = await bundler.sendUserOperation({ calls: [toUserOpCall(tx)], paymaster: true })
+        const hash = await bundler.sendUserOperation({ calls: [toUserOpCall(tx)] })
         const { success, receipt } = await bundler.waitForUserOperationReceipt({ hash })
         if (!success) throw new ProviderRpcError('The transaction was reverted.', -32000)
         return receipt.transactionHash

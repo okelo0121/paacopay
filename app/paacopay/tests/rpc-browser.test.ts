@@ -20,3 +20,14 @@ describe('describeNetworkError', () => {
     expect(describeNetworkError(new Error('execution reverted'))).toBe('execution reverted')
   })
 })
+
+import { FEE_RESERVE_RAW, maxSpendableUsdc } from '../src/lib/fees'
+
+describe('maxSpendableUsdc', () => {
+  it('keeps a USDC reserve for the network fee', () => {
+    expect(FEE_RESERVE_RAW).toBe(100_000n)
+    expect(maxSpendableUsdc(14_990_000n)).toBe('14.89')
+    expect(maxSpendableUsdc(50_000n)).toBe('0')
+    expect(maxSpendableUsdc(undefined)).toBe('0')
+  })
+})

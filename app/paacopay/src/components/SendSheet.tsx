@@ -1,3 +1,4 @@
+import { maxSpendableUsdc } from '@/lib/fees'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
@@ -99,7 +100,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
           <AmountInput
             value={amount}
             onChange={setAmount}
-            onMax={balanceFormatted ? () => setAmount(balanceFormatted) : undefined}
+            onMax={balanceRaw !== undefined ? () => setAmount(maxSpendableUsdc(balanceRaw)) : undefined}
             balanceLabel={balanceFormatted ? `Balance: ${displayUsdc(balanceFormatted)} · Max` : 'Balance unavailable'}
           />
           {error && <Banner tone="error">{error}</Banner>}
@@ -115,7 +116,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
             <Row label="To" value={<span className="mono text-xs">{recipientShort}</span>} />
             <Row label="Amount" value={`${amount} USDC`} strong />
             <Row label="Network" value="Arc Testnet" />
-            <Row label="Network fee" value="Sponsored (free)" />
+            <Row label="Network fee" value="Paid in USDC from your wallet" />
           </div>
           <Banner tone="info">
             Check the address carefully. Transfers cannot be undone. You will be asked to approve with your passkey.
@@ -138,7 +139,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
           <div>
             <p className="display text-xl font-bold">Sent {amount} USDC</p>
             <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-              Confirmed on Arc Testnet. No gas was charged.
+              Confirmed on Arc Testnet. The network fee was paid in USDC from your wallet.
             </p>
           </div>
           <a

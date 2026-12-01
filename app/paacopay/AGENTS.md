@@ -6,7 +6,7 @@ Project memory for future agents and humans.
 
 ## What This App Does
 
-Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets, no phone, no account server), 12-word recovery phrase, gasless USDC sends, Earn Kit vaults, swap (USDC/EURC) and bridge (USDC to Base Sepolia / Ethereum Sepolia). No custom contracts and nothing deployed.
+Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets, no phone, no account server), 12-word recovery phrase, USDC sends (users pay the network fee in USDC; only the final recovery step is sponsored), Earn Kit vaults, swap (USDC/EURC) and bridge (USDC to Base Sepolia / Ethereum Sepolia). No custom contracts and nothing deployed.
 
 ## Tech Stack
 
@@ -22,7 +22,7 @@ Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets,
 - `src/lib/recovery.ts`: 12-word phrase, quiz, register recovery address, recover wallet.
 - `src/lib/rpc.ts`: fallback across public Arc Testnet RPC endpoints.
 - `src/lib/earn-read.ts`: vault list, positions, quotes (keyless Earn Kit reads).
-- `src/lib/earn.ts`, `swap.ts`, `bridge.ts`, `adapters.ts`, `eip5792-shim.ts`: sponsored batched operations through the passkey wallet.
+- `src/lib/earn.ts`, `swap.ts`, `bridge.ts`, `adapters.ts`, `eip5792-shim.ts`: batched operations (one passkey prompt, fee paid in USDC) through the passkey wallet.
 - `src/components/*`: screens (Sidebar, SignIn, RecoverySetup, Earn, Home/Assets, SwapView, BridgeView, StatsPanel).
 
 ## Decisions

@@ -9,7 +9,7 @@ type Step = 'intro' | 'words' | 'quiz' | 'saving' | 'done'
 
 /**
  * Sets up the 12-word recovery phrase. The phrase is generated in this browser, shown once and never stored.
- * Only its derived address is registered onchain, with one sponsored transaction.
+ * Only its derived address is registered onchain, with one transaction.
  */
 export function RecoverySetup() {
   const { recoverySetupOpen } = useSession()

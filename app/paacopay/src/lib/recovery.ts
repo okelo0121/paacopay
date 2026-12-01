@@ -76,14 +76,13 @@ export async function findWalletByPhrase(phrase: string): Promise<Hex | undefine
   }
 }
 
-/** Registers the phrase's address as the wallet's recovery address with one sponsored transaction. */
+/** Registers the phrase's address as the wallet's recovery address with one transaction (the wallet pays the small network fee in USDC). */
 export async function registerRecovery(wallet: Wallet, phrase: string): Promise<void> {
   const recoveryAddress: Hex = mnemonicToAccount(normalizePhrase(phrase)).address
   const bundler = wallet.bundlerClient.extend(recoveryActions)
   const hash = await bundler.registerRecoveryAddress({
     account: wallet.account,
     recoveryAddress,
-    paymaster: true,
   })
   const { success } = await bundler.waitForUserOperationReceipt({ hash })
   if (!success) throw new Error('Registering the recovery phrase failed onchain. Try again.')
@@ -134,6 +133,7 @@ export async function recoverWallet({ phrase, address, label }: RecoverInput): P
   const client = createPublicClient({ chain: arcTestnet, transport: modularTransport })
   const owner = await toCircleSmartAccount({ client, owner: mnemonicToAccount(clean) })
   const bundler = createBundlerClient({ chain: arcTestnet, transport: modularTransport }).extend(recoveryActions)
+  // The recovery signer is a temporary account with no funds, so this one step stays sponsored by Circle.
   const hash = await bundler.executeRecovery({ account: owner, credential, paymaster: true })
   const { success } = await bundler.waitForUserOperationReceipt({ hash })
   if (!success) throw new Error('Recovery failed onchain. Check the phrase and the wallet address.')

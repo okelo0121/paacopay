@@ -1,6 +1,7 @@
 import {
   WebAuthnMode,
   encodeTransfer,
+  getUserOperationGasPrice,
   modularWalletActions,
   OwnerIdentifierType,
   toCircleSmartAccount,
@@ -115,7 +116,18 @@ export async function buildWallet(credential: Credential, forcedAddress?: Hex): 
   const address =
     forcedAddress ?? recallCredentialAddress(credential.id) ?? (await lookupMappedAddress(client, credential))
   const account = await toCircleSmartAccount({ client, owner: toWebAuthnAccount({ credential }), address })
-  const bundlerClient = createBundlerClient({ account, chain: arcTestnet, transport })
+  const bundlerClient = createBundlerClient({
+    account,
+    chain: arcTestnet,
+    transport,
+    // Users pay their own network fee, so every operation needs a gas price from Circle's bundler.
+    userOperation: {
+      estimateFeesPerGas: async ({ bundlerClient: bundler }) => {
+        const { medium } = await getUserOperationGasPrice(bundler)
+        return { maxFeePerGas: BigInt(medium.maxFeePerGas), maxPriorityFeePerGas: BigInt(medium.maxPriorityFeePerGas) }
+      },
+    },
+  })
   return { address: account.address, account, bundlerClient, credentialId: credential.id }
 }
 
@@ -166,20 +178,19 @@ export interface SendResult {
   userOpHash: Hex
 }
 
-/** Gasless USDC transfer: one sponsored user operation signed with the passkey. */
+/** USDC transfer: one user operation signed with the passkey. The network fee is paid from the wallet's USDC. */
 export async function sendUsdc(wallet: Wallet, to: Hex, amount: string): Promise<SendResult> {
   const value = parseUsdc(amount)
   if (value <= 0n) throw new Error('Amount must be greater than zero.')
   const userOpHash = await wallet.bundlerClient.sendUserOperation({
     calls: [encodeTransfer(to, usdcAddress(), value)],
-    paymaster: true,
   })
   const { success, receipt } = await wallet.bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
   if (!success) throw new Error('The transfer was reverted onchain.')
   return { txHash: receipt.transactionHash, userOpHash }
 }
 
-/** EIP-1193 provider for Earn Kit: batches approve + deposit into one sponsored user operation. */
+/** EIP-1193 provider for Earn Kit: batches approve + deposit into one user operation (the wallet pays the network fee in USDC). */
 export function createWalletProvider(wallet: Wallet) {
   const read = getReadClient()
   return createSmartAccountProvider({
@@ -202,8 +213,13 @@ export function describeWalletError(error: unknown): string {
   }
   if (name === 'InvalidStateError') return 'A passkey already exists for this device. Use "Sign in with passkey" instead.'
   if (/155203|155505/.test(message)) return 'Your wallet is still being set up. Wait a few seconds and try again.'
-  if (/AA21/.test(message)) return 'The wallet could not cover the fee. Sponsorship may be unavailable: check the Gas Station policy.'
-  if (/AA33|paymaster/i.test(message)) return 'Gas sponsorship was rejected. Check that a Gas Station policy is active for Arc Testnet.'
+  const detail = ` Details: ${message.replace(/\s+/g, ' ').slice(0, 220)}`
+  if (/AA21|prefund|insufficient funds for gas/i.test(message)) {
+    return `Not enough USDC left to pay the network fee. Keep about 0.10 USDC in your wallet and try a smaller amount.${detail}`
+  }
+  if (/AA33|paymaster/i.test(message)) {
+    return `Circle's fee sponsorship rejected the request.${detail}`
+  }
   if (/insufficient|exceeds balance|transfer amount exceeds/i.test(message)) return 'Not enough USDC in your wallet for this amount.'
   if (/user rejected|denied/i.test(message)) return 'The request was rejected.'
   return message.length > 240 ? `${message.slice(0, 240)}...` : message

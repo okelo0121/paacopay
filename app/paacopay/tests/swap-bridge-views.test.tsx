@@ -63,7 +63,7 @@ describe('SwapView', () => {
     const swap = await screen.findByRole('button', { name: 'Swap 1 USDC' }, { timeout: 3000 })
     expect((swap as HTMLButtonElement).disabled).toBe(false)
     expect(screen.getByText('1 USDC ≈ 1.0859 EURC')).toBeTruthy()
-    expect(screen.getByText('Sponsored (free)')).toBeTruthy()
+    expect(screen.getByText('Paid in USDC from your wallet')).toBeTruthy()
     expect((screen.getByLabelText('Estimated EURC to receive') as HTMLInputElement).value).toBe('1.085917')
   })
 

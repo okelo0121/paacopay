@@ -8,7 +8,7 @@ Built with [Arc Studio](https://studio.arc.io)
 
 - Create a wallet with a passkey. No phone number, email, password, seed phrase to memorize, or browser extension.
 - Back up the wallet with a 12-word recovery phrase, and recover onto a new passkey if you lose the old one.
-- See your USDC balance and send USDC to any address with no gas fee.
+- See your USDC balance and send USDC to any address. The small network fee is paid in USDC from your wallet.
 - Browse USDC vaults, deposit, track your position, and withdraw.
 - Swap between USDC and EURC.
 - Bridge USDC to Base Sepolia or Ethereum Sepolia.
@@ -18,7 +18,7 @@ The app is testnet only. Earn, swap and bridge are prototypes, not investment ad
 ## Tech stack
 
 - React 18, Vite, TypeScript, Tailwind CSS
-- Circle Modular Wallets (passkey smart accounts, gas sponsored by Circle)
+- Circle Modular Wallets (passkey smart accounts; you pay the small network fee in USDC)
 - Circle Earn Kit, App Kit (swap and bridge)
 - Vitest for tests
 
@@ -48,7 +48,7 @@ bun run check      # lint and typecheck
 
 1. In Circle Console (Testnet), create a Client Key and set its **Allowed Domain** to the hostname you serve the app from.
 2. Under **Modular Wallets > Passkey**, set the **Domain Name** to the same hostname.
-3. Check that a Gas Station policy is active for Arc Testnet. Sponsored sends, saves, swaps and bridges depend on it.
+3. Network fees are paid by the user in USDC, so no Gas Station policy is needed. Only the recovery step that signs with the recovery phrase uses Circle's sponsorship.
 
 ### Funding a wallet
 

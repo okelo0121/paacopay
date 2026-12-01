@@ -1,3 +1,4 @@
+import { maxSpendableUsdc } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, Check, CheckCircle2, ExternalLink, Loader2, Wallet } from 'lucide-react'
 import { useState } from 'react'
@@ -247,7 +248,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         <div className="flex justify-end">
           <button
             disabled={balance.formatted === undefined}
-            onClick={() => balance.formatted && setAmount(trimDecimals(balance.formatted))}
+            onClick={() => balance.raw !== undefined && setAmount(trimDecimals(maxSpendableUsdc(balance.raw)))}
             className="min-h-9 text-sm font-semibold disabled:opacity-40"
           >
             MAX <span style={{ color: 'var(--subtle)' }}>{balance.formatted === undefined ? '0' : displayUsdc(balance.formatted)}</span>
@@ -320,7 +321,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
 
       <section className="rounded-2xl bg-[#f5f5f5] p-4" aria-label="Bridge details">
         <Row label="Forwarding fee" value={quoteReady && q ? `${trimDecimals(q.forwarderFee)} USDC` : '—'} />
-        <Row label="Network fee" value="Sponsored (free)" />
+        <Row label="Network fee" value="Paid in USDC from your wallet" />
         <Row label="Arrives on" value={destinationName} />
       </section>
 

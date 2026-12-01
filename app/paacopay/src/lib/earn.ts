@@ -14,8 +14,8 @@ export interface EarnTxResult {
  * without one. Quotes and positions come from the backend, which holds the key.
  *
  * Earn Kit batches [approve, execute] when the adapter reports atomic support.
- * Our EIP-5792 provider reports it and turns the batch into one sponsored
- * user operation (one passkey prompt, no gas).
+ * Our EIP-5792 provider reports it and turns the batch into one
+ * user operation (one passkey prompt).
  */
 async function createExecutor(wallet: Wallet) {
   const [{ EarnKit, EarnChain }, adapter] = await Promise.all([import('@circle-fin/earn-kit'), createWalletAdapter(wallet)])

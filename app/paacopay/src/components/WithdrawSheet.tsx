@@ -118,7 +118,7 @@ export function WithdrawSheet({ position, onClose }: Props) {
             ) : (
               !quote.isFetching && <Row label="You receive" value="Enter an amount" />
             )}
-            <Row label="Network fee" value="Sponsored (free)" />
+            <Row label="Network fee" value="Paid in USDC from your wallet" />
           </div>
 
           {exceeds && <Banner tone="error">That is more than your current position.</Banner>}

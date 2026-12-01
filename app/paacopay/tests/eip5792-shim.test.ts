@@ -62,7 +62,7 @@ describe('EIP-5792 capabilities', () => {
 })
 
 describe('wallet_sendCalls', () => {
-  it('sends the whole batch as ONE sponsored user operation', async () => {
+  it('sends the whole batch as ONE user operation', async () => {
     const calls = [
       { to: '0x3600000000000000000000000000000000000000', data: '0x095ea7b3' },
       { to: '0xBBD70b01a1CAbc96d5b7b129Ae1AAabdf50dd40b', data: '0xaa3e079c', value: '0x0' },
@@ -70,10 +70,11 @@ describe('wallet_sendCalls', () => {
     const result = await rpc('wallet_sendCalls', [{ calls, from: ADDRESS, chainId: '0x4cef52' }])
     expect(result).toEqual({ id: HASH })
     expect(bundler.sendUserOperation).toHaveBeenCalledTimes(1)
-    const [{ calls: sent, paymaster }] = (bundler.sendUserOperation as ReturnType<typeof vi.fn>).mock.calls[0] as [
-      { calls: UserOpCall[]; paymaster: boolean },
+    const [{ calls: sent, ...options }] = (bundler.sendUserOperation as ReturnType<typeof vi.fn>).mock.calls[0] as [
+      { calls: UserOpCall[]; paymaster?: boolean },
     ]
-    expect(paymaster).toBe(true)
+    // Users pay their own network fee: no paymaster is requested.
+    expect(options).not.toHaveProperty('paymaster')
     expect(sent).toHaveLength(2)
     expect(sent[0]).toMatchObject({ to: calls[0]?.to, data: '0x095ea7b3' })
     expect(sent[1]?.value).toBeUndefined()
@@ -124,9 +125,9 @@ describe('wallet_getCallsStatus', () => {
 })
 
 describe('eth_sendTransaction fallback', () => {
-  it('is still sponsored and returns the transaction hash', async () => {
+  it('is not sponsored and returns the transaction hash', async () => {
     const hash = await rpc('eth_sendTransaction', [{ from: ADDRESS, to: ADDRESS, data: '0x' }])
     expect(hash).toBe(TX)
-    expect((bundler.sendUserOperation as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({ paymaster: true })
+    expect((bundler.sendUserOperation as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).not.toHaveProperty('paymaster')
   })
 })
