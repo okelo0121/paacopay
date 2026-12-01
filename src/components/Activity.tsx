@@ -44,7 +44,7 @@ export function Activity() {
   const { activity } = useSession()
   return (
     <section aria-label="Recent activity">
-      <h2 className="display text-base font-bold">Recent activity</h2>
+      <h2 className="sr-only">Recent activity</h2>
       {activity.length === 0 ? (
         <p className="mt-3 text-sm text-pretty" style={{ color: 'var(--muted)' }}>
           Transfers and savings moves you make on this device will show up here.

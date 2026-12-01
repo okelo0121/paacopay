@@ -1,9 +1,8 @@
-import { ExternalLink } from 'lucide-react'
-import { Activity } from '@/components/Activity'
-import { FAUCET_URL, Money } from '@/components/Sidebar'
-import { Banner, Button, Skeleton } from '@/components/ui/primitives'
-import { ARC_TESTNET_ID } from '@/lib/wallet'
-import { buildAddressExplorerUrl } from '@/onchain-facts'
+import { ArrowDown, DollarSign } from 'lucide-react'
+import { Money } from '@/components/Sidebar'
+import { Button, Skeleton } from '@/components/ui/primitives'
+import { useTokenBalance } from '@/hooks/useTokenBalance'
+import { formatUsdc } from '@/onchain-money'
 import { useSession } from '@/state/session'
 
 interface AssetsProps {
@@ -11,89 +10,106 @@ interface AssetsProps {
   walletLoading: boolean
   walletError: string | undefined
   onRetry: () => void
-  savingsRaw: bigint
   hidden: boolean
-  onSend: () => void
   onReceive: () => void
 }
 
-/** Assets view: wallet USDC, vault savings, address and recent activity. */
-export function Assets({ walletRaw, walletLoading, walletError, onRetry, savingsRaw, hidden, onSend, onReceive }: AssetsProps) {
+interface AssetRowProps {
+  symbol: string
+  name: string
+  amount: string
+  tone: string
+  hidden: boolean
+}
+
+function AssetRow({ symbol, name, amount, tone, hidden }: AssetRowProps) {
+  return (
+    <li className="flex items-center gap-3 rounded-2xl bg-[#f5f5f5] p-3.5">
+      <span
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+        style={{ background: tone }}
+        aria-hidden
+      >
+        {symbol.slice(0, 1)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{symbol}</span>
+        <span className="block truncate text-xs" style={{ color: 'var(--muted)' }}>
+          {name} · Arc Testnet
+        </span>
+      </span>
+      <span className="display text-lg font-bold tabular-nums">{hidden ? '••••' : amount}</span>
+    </li>
+  )
+}
+
+/** Assets view: only the tokens held in the wallet. Activity has its own page. */
+export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden, onReceive }: AssetsProps) {
   const { profile } = useSession()
+  const eurc = useTokenBalance(profile?.address, 'EURC')
   if (!profile) return null
-  const isEmpty = walletRaw === 0n
+
+  const hasUsdc = walletRaw !== undefined && walletRaw > 0n
+  const hasEurc = eurc.raw !== undefined && eurc.raw > 0n
+  const loading = walletLoading || (eurc.isLoading && !hasUsdc)
+  const isEmpty = !loading && !walletError && !hasUsdc && !hasEurc
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <h1 className="display text-2xl font-bold">Assets</h1>
 
-      <section className="rounded-3xl bg-[#f5f5f5] p-5">
-        <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-          USDC in your wallet · Arc Testnet
-        </p>
-        <div className="mt-2">
+      <section className="flex items-center gap-4" aria-label="Balance">
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-black text-white" aria-hidden>
+          <DollarSign className="size-9" strokeWidth={2.5} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
+            USDC balance
+          </p>
           {walletLoading ? (
-            <Skeleton className="h-10 w-44" />
+            <Skeleton className="mt-1 h-10 w-40" />
           ) : walletError ? (
-            <span className="text-sm" style={{ color: 'var(--danger)' }}>
-              Balance unavailable{walletError ? `: ${walletError.slice(0, 120)}` : ''}{' '}
+            <p className="text-sm" style={{ color: 'var(--danger)' }}>
+              Balance unavailable: {walletError.slice(0, 120)}{' '}
               <button className="underline" onClick={onRetry}>
                 Retry
               </button>
-            </span>
+            </p>
           ) : (
             <Money raw={walletRaw} hidden={hidden} className="display text-5xl font-bold" />
           )}
         </div>
-        <p className="mt-1.5 text-xs text-pretty" style={{ color: 'var(--muted)' }}>
-          USDC is also your gas balance on Arc. Sends and savings moves are sponsored, so you pay no fees.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button onClick={onSend} disabled={isEmpty || walletRaw === undefined}>
-            Send
-          </Button>
-          <Button variant="ghost" className="bg-white" onClick={onReceive}>
-            Receive
-          </Button>
-        </div>
       </section>
 
-      <section className="flex items-center justify-between rounded-3xl bg-[#f5f5f5] p-5">
-        <div>
-          <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-            Saved in vaults
-          </p>
-          <Money raw={savingsRaw} hidden={hidden} className="display text-3xl font-bold" />
+      {loading && (
+        <div className="space-y-2">
+          <Skeleton className="h-[72px] w-full" />
         </div>
-      </section>
-
-      {isEmpty && (
-        <Banner tone="info">
-          Your wallet is empty. Use <strong>Get test USDC</strong> in the Arc Studio sidebar, or{' '}
-          <a className="underline" href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
-            the Circle faucet
-          </a>
-          , and send it to your address.
-        </Banner>
       )}
 
-      <section aria-label="Your address">
-        <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-          Your wallet address ({profile.phone})
-        </p>
-        <p className="mono mt-2 break-all text-xs leading-relaxed">{profile.address}</p>
-        <a
-          href={buildAddressExplorerUrl(ARC_TESTNET_ID, profile.address)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold"
-          style={{ color: 'var(--accent-hover)' }}
-        >
-          View on explorer <ExternalLink className="size-3" aria-hidden />
-        </a>
-      </section>
+      {(hasUsdc || hasEurc) && (
+        <ul className="space-y-2" aria-label="Your assets">
+          {hasUsdc && walletRaw !== undefined && (
+            <AssetRow symbol="USDC" name="USD Coin" amount={formatUsdc(walletRaw)} tone="#2775ca" hidden={hidden} />
+          )}
+          {hasEurc && eurc.raw !== undefined && (
+            <AssetRow symbol="EURC" name="Euro Coin" amount={formatUsdc(eurc.raw)} tone="#0b3a8f" hidden={hidden} />
+          )}
+        </ul>
+      )}
 
-      <Activity />
+      {isEmpty && (
+        <div className="flex flex-col items-center gap-3 px-4 pt-12 pb-4 text-center">
+          <span className="size-16 rounded-full border-2 border-dashed border-black/15" aria-hidden />
+          <h2 className="display text-lg font-bold">You have no assets yet</h2>
+          <p className="max-w-xs text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+            Receive USDC from an exchange or another wallet, or get test USDC from the faucet.
+          </p>
+          <Button onClick={onReceive} className="mt-1">
+            <ArrowDown className="size-4" aria-hidden /> Receive
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

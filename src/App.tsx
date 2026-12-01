@@ -22,6 +22,7 @@ function Shell() {
   const signedIn = status !== 'loading' && status !== 'signedOut' && Boolean(profile)
 
   const [view, setView] = useState<View>('save')
+  const [viewBeforeActivity, setViewBeforeActivity] = useState<View>('save')
   const [hidden, setHidden] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
@@ -37,12 +38,24 @@ function Shell() {
   const openSend = () => setSendOpen(true)
   const openReceive = () => setReceiveOpen(true)
 
+  // The clock button toggles Activity: a second tap goes back to where you were.
+  const changeView = (next: View) => {
+    if (next === 'activity') {
+      if (view === 'activity') {
+        setView(viewBeforeActivity)
+        return
+      }
+      setViewBeforeActivity(view)
+    }
+    setView(next)
+  }
+
   return (
     <div className="min-h-dvh bg-[#f3f3f3] lg:grid lg:h-dvh lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3 lg:p-3 xl:grid-cols-[340px_minmax(0,1fr)_420px]">
       <aside className="p-5 lg:overflow-y-auto lg:p-3">
         <Sidebar
           view={view}
-          onView={setView}
+          onView={changeView}
           walletRaw={balance.raw}
           savingsRaw={savings.balanceRaw}
           bestApy={bestApy}
@@ -82,9 +95,7 @@ function Shell() {
                 walletLoading={balance.isLoading}
                 walletError={balance.isError ? (balance.errorMessage ?? 'Could not reach the network') : undefined}
                 onRetry={() => void balance.refetch()}
-                savingsRaw={savings.balanceRaw}
                 hidden={hidden}
-                onSend={openSend}
                 onReceive={openReceive}
               />
             )}

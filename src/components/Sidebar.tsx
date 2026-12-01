@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronsUpDown, CircleDollarSign, Clock, Coins, Copy, Droplets, Eye, EyeOff, LogOut, Waypoints, Zap } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronsUpDown, CircleDollarSign, Clock, Coins, Copy, Eye, EyeOff, LogOut, Waypoints, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
@@ -128,6 +128,7 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
         <Logo />
         {profile && (
           <button
+            aria-pressed={view === 'activity'}
             onClick={() => onView('activity')}
             aria-label="Activity"
             className={clsx(
@@ -155,7 +156,7 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
               {hidden ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
             </button>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="mt-5 grid grid-cols-4 gap-1">
             <ActionButton label="Send" onClick={onSend}>
               <ArrowUpRight className="size-5" aria-hidden />
             </ActionButton>
@@ -167,9 +168,6 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             </ActionButton>
             <ActionButton label="Bridge" onClick={() => onView('bridge')}>
               <Waypoints className="size-5" aria-hidden />
-            </ActionButton>
-            <ActionButton label="Get USDC" href={FAUCET_URL}>
-              <Droplets className="size-5" aria-hidden />
             </ActionButton>
           </div>
         </section>
