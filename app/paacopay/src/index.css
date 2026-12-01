@@ -3,13 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --page: #f3f3f3;
-  --surface-muted: #f5f5f5;
-  --ink: #0b0b0b;
+  /* RGB triplets so Tailwind can add opacity: bg-ink/10 */
+  --c-page: 243 243 243;
+  --c-card: 255 255 255;
+  --c-surface: 245 245 245;
+  --c-field: 241 241 241;
+  --c-ink: 11 11 11;
+  --c-muted: 111 111 118;
+  --c-subtle: 163 163 170;
+  --c-warn-bg: 255 243 214;
+  --c-success-bg: 227 246 232;
+  --c-danger-bg: 255 233 234;
+  --c-onaccent: 255 255 255;
+
+  --page: rgb(var(--c-page));
+  --surface-muted: rgb(var(--c-surface));
+  --ink: rgb(var(--c-ink));
   --ink-2: #2b2b2b;
-  --muted: #6f6f76;
-  --subtle: #a3a3aa;
-  --accent: #0b0b0b;
+  --muted: rgb(var(--c-muted));
+  --subtle: rgb(var(--c-subtle));
+  --accent: rgb(var(--c-ink));
   --accent-hover: #e0242c;
   --red: #ff3b3b;
   --red-deep: #e22b33;
@@ -17,6 +30,28 @@
   --success: #1a8a3a;
   --danger: #c4162a;
   --warn: #7a5200;
+  color-scheme: light;
+}
+
+.dark {
+  --c-page: 28 27 31;
+  --c-card: 37 36 42;
+  --c-surface: 45 44 50;
+  --c-field: 54 53 61;
+  --c-ink: 243 243 245;
+  --c-muted: 160 160 170;
+  --c-subtle: 120 120 130;
+  --c-warn-bg: 58 50 32;
+  --c-success-bg: 28 58 38;
+  --c-danger-bg: 66 30 34;
+  --c-onaccent: 11 11 11;
+
+  --ink-2: #d6d6dc;
+  --accent-hover: #ff6b70;
+  --success: #4cd27a;
+  --danger: #ff7a85;
+  --warn: #f0c36b;
+  color-scheme: dark;
 }
 
 * {
@@ -25,6 +60,7 @@
 
 body {
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
   font-family: 'DM Sans', sans-serif;
   min-height: 100dvh;
   color: var(--ink);
@@ -50,7 +86,7 @@ body {
 }
 
 .glass-card {
-  background: #fff;
+  background: rgb(var(--c-card));
   border-radius: 28px;
 }
 
@@ -60,7 +96,7 @@ body {
 }
 
 .glass-pill {
-  background: #efefef;
+  background: rgb(var(--c-field));
   border: 0;
 }
 
@@ -77,4 +113,12 @@ summary:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Phone safe areas for bars pinned to the screen edges. */
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
 }

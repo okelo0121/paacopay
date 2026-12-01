@@ -28,7 +28,7 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
         <p className="text-sm text-pretty" style={{ color: 'var(--muted)' }}>
           Send USDC on <strong>Arc Testnet</strong> to this address. Other networks and tokens will not arrive.
         </p>
-        <div className="rounded-2xl bg-[#f5f5f5] p-4">
+        <div className="rounded-2xl bg-surface p-4">
           <p className="mono break-all text-sm leading-relaxed">{profile.address}</p>
         </div>
         <Button full onClick={() => void copy()}>

@@ -24,7 +24,7 @@ export function BigAmount({
         const next = event.target.value.replace(/,/g, '.').replace(/[^0-9.]/g, '')
         if (next === '' || /^\d*\.?\d{0,6}$/.test(next)) onChange?.(next)
       }}
-      className="display w-full min-w-0 bg-transparent text-5xl font-bold tabular-nums outline-none placeholder:text-[#c9c9cf]"
+      className="display w-full min-w-0 bg-transparent text-5xl font-bold tabular-nums outline-none placeholder:text-subtle"
     />
   )
 }

@@ -23,9 +23,9 @@ export function Money({ raw, hidden, className }: { raw: bigint | undefined; hid
   )
 }
 
-function ChipApy({ apy }: { apy: number }) {
+export function ChipApy({ apy }: { apy: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#dff5e4] px-2 py-0.5 text-[11px] font-semibold text-[#1a8a3a]">
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-[#1a8a3a]">
       <Zap className="size-3" aria-hidden />
       {formatApy(apy)} APY
     </span>
@@ -55,7 +55,7 @@ function NavItem({
       aria-current={active ? 'page' : undefined}
       className={clsx(
         'flex w-full min-h-16 items-center gap-3 rounded-2xl p-2.5 text-left transition-colors',
-        active ? 'bg-black/[0.07]' : 'hover:bg-black/[0.04]',
+        active ? 'bg-ink/[0.07]' : 'hover:bg-ink/[0.04]',
       )}
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: tile }}>
@@ -72,8 +72,8 @@ function NavItem({
   )
 }
 
-function ActionButton({ label, onClick, href, children }: { label: string; onClick?: () => void; href?: string; children: ReactNode }) {
-  const circle = 'flex size-14 items-center justify-center rounded-full bg-[#e6e6e6] transition-colors hover:bg-[#dcdcdc]'
+export function ActionButton({ label, onClick, href, children }: { label: string; onClick?: () => void; href?: string; children: ReactNode }) {
+  const circle = 'flex size-14 items-center justify-center rounded-full bg-field transition-colors hover:bg-ink/10'
   return (
     <div className="flex flex-col items-center gap-1.5">
       {href ? (
@@ -136,7 +136,7 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             aria-label="Activity"
             className={clsx(
               'flex size-9 items-center justify-center rounded-full transition-colors',
-              view === 'activity' ? 'bg-black text-white' : 'bg-[#e0e0e0] text-[#8a8a8a] hover:bg-[#d4d4d4]',
+              view === 'activity' ? 'bg-ink text-onaccent' : 'bg-field text-subtle hover:bg-ink/10',
             )}
           >
             <Clock className="size-4" aria-hidden />
@@ -154,7 +154,7 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             <button
               onClick={onToggleHidden}
               aria-label={hidden ? 'Show balances' : 'Hide balances'}
-              className="flex size-9 items-center justify-center rounded-full text-[#9a9a9a] hover:bg-black/5"
+              className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5"
             >
               {hidden ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
             </button>
@@ -201,7 +201,7 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
       {!profile && (
         <details className="group rounded-2xl px-2.5 text-sm" style={{ color: 'var(--muted)' }}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 font-semibold">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#e0e0e0]">?</span>
+            <span className="flex size-9 items-center justify-center rounded-full bg-field">?</span>
             Help &amp; Resources
             <ChevronsUpDown className="ml-auto size-4" aria-hidden />
           </summary>
@@ -234,10 +234,10 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             <span className="mono min-w-0 flex-1 truncate text-sm font-medium" title={profile.address}>
               {short}
             </span>
-            <button onClick={() => void copy()} aria-label="Copy address" className="flex size-9 items-center justify-center rounded-full text-[#8a8a8a] hover:bg-black/5">
+            <button onClick={() => void copy()} aria-label="Copy address" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
               {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             </button>
-            <button onClick={() => void signOut()} aria-label="Sign out" className="flex size-9 items-center justify-center rounded-full text-[#8a8a8a] hover:bg-black/5">
+            <button onClick={() => void signOut()} aria-label="Sign out" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
               <LogOut className="size-4" aria-hidden />
             </button>
           </div>

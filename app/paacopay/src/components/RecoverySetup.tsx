@@ -80,7 +80,7 @@ function RecoverySheet() {
 
       {step === 'words' && (
         <div className="space-y-4">
-          <ol className="grid grid-cols-2 gap-2 rounded-3xl bg-[#f5f5f5] p-4" aria-label="Recovery phrase">
+          <ol className="grid grid-cols-2 gap-2 rounded-3xl bg-surface p-4" aria-label="Recovery phrase">
             {words.map((word, index) => (
               <li key={`${word}-${index}`} className="flex items-baseline gap-2 text-sm">
                 <span className="w-5 text-right text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
@@ -91,7 +91,7 @@ function RecoverySheet() {
             ))}
           </ol>
           {profile && (
-            <div className="rounded-2xl bg-[#f5f5f5] p-4">
+            <div className="rounded-2xl bg-surface p-4">
               <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
                 Also save your wallet address. You need it with the phrase to recover.
               </p>
@@ -141,7 +141,7 @@ function RecoverySheet() {
                 autoCorrect="off"
                 spellCheck={false}
                 disabled={step === 'saving'}
-                className="mt-1 min-h-12 w-full rounded-full bg-[#f1f1f1] px-5 text-base outline-none"
+                className="mt-1 min-h-12 w-full rounded-full bg-field px-5 text-base outline-none"
               />
             </label>
           ))}

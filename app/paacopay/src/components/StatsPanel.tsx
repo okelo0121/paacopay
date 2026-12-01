@@ -49,7 +49,7 @@ function ApyTab({ vaults, loading }: { vaults: VaultView[] | undefined; loading:
               <span className="tabular-nums">{formatApy(vault.apy)}</span>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/25">
-              <div className="h-full rounded-full bg-white" style={{ width: `${Math.max((vault.apy / max) * 100, 2)}%` }} />
+              <div className="h-full rounded-full bg-card" style={{ width: `${Math.max((vault.apy / max) * 100, 2)}%` }} />
             </div>
           </li>
         ))}
@@ -144,7 +144,7 @@ export function StatsPanel({ signedIn, onDeposit, onWithdraw }: StatsPanelProps)
 
   return (
     <div className="flex h-full flex-col gap-3">
-      <div role="tablist" aria-label="Stats" className="flex gap-1 self-start rounded-full bg-[#f1f1f1] p-1">
+      <div role="tablist" aria-label="Stats" className="flex gap-1 self-start rounded-full bg-field p-1">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -153,7 +153,7 @@ export function StatsPanel({ signedIn, onDeposit, onWithdraw }: StatsPanelProps)
             onClick={() => setTab(item.id)}
             className={clsx(
               'min-h-10 rounded-full px-5 text-sm font-semibold transition-colors',
-              tab === item.id ? 'bg-white shadow-sm' : 'text-[#8a8a8a] hover:text-black',
+              tab === item.id ? 'bg-card shadow-sm' : 'text-subtle hover:text-ink',
             )}
           >
             {item.label}

@@ -16,7 +16,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   const Icon = ICONS[item.kind]
   return (
     <li className="flex items-center gap-3 py-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f1f1f1]">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-field">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
@@ -32,7 +32,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="View transaction on explorer"
-        className="flex size-11 items-center justify-center rounded-full hover:bg-black/5"
+        className="flex size-11 items-center justify-center rounded-full hover:bg-ink/5"
       >
         <ExternalLink className="size-4" aria-hidden />
       </a>
@@ -50,7 +50,7 @@ export function Activity() {
           Transfers and savings moves you make on this device will show up here.
         </p>
       ) : (
-        <ul className="mt-1 divide-y divide-black/5">
+        <ul className="mt-1 divide-y divide-ink/5">
           {activity.map((item) => (
             <ActivityRow key={item.id} item={item} />
           ))}

@@ -44,7 +44,7 @@ export function TokenPicker({
         aria-expanded={interactive ? open : undefined}
         disabled={!interactive}
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-12 items-center gap-2.5 rounded-full bg-[#f1f1f1] py-1.5 pl-1.5 pr-3 text-left transition-colors enabled:hover:bg-[#e8e8e8] disabled:cursor-default"
+        className="flex min-h-12 items-center gap-2.5 rounded-full bg-field py-1.5 pl-1.5 pr-3 text-left transition-colors enabled:hover:bg-field disabled:cursor-default"
       >
         <Avatar option={value} />
         <span className="leading-tight">
@@ -55,13 +55,13 @@ export function TokenPicker({
             </span>
           )}
         </span>
-        {interactive && <ChevronDown className="size-4 text-[#9a9a9a]" aria-hidden />}
+        {interactive && <ChevronDown className="size-4 text-subtle" aria-hidden />}
       </button>
 
       {open && interactive && (
         <>
           <button type="button" aria-label="Close list" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
-          <ul role="listbox" aria-label={ariaLabel} className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)]">
+          <ul role="listbox" aria-label={ariaLabel} className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-2xl bg-card p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)]">
             {options.map((option) => (
               <li key={option.id}>
                 <button
@@ -72,7 +72,7 @@ export function TokenPicker({
                     onChange?.(option.id)
                     setOpen(false)
                   }}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-black/5"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink/5"
                 >
                   <Avatar option={option} size={32} />
                   <span className="flex-1 leading-tight">

@@ -16,7 +16,10 @@ import { WithdrawSheet } from '@/components/WithdrawSheet'
 import { bestVault, usePositions, useSavingsTotals, useVaults } from '@/hooks/useEarnData'
 import { useUsdcBalance } from '@/hooks/useUsdcBalance'
 import type { PositionView, VaultView } from '@/lib/earn-model'
+import { MobileApp } from '@/components/mobile/MobileApp'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { SessionProvider, useSession } from '@/state/session'
+import { ThemeProvider } from '@/state/theme'
 
 function Shell() {
   const { status, profile, wallet, unlock, busy, error, recoveryPending, recoverySetupOpen, setRecoverySetupOpen, markRecoverySetUp } =
@@ -37,6 +40,7 @@ function Shell() {
   const savings = useSavingsTotals(positions.data)
   const bestApy = bestVault(vaults.data)?.apy
 
+  const isMobile = useIsMobile()
   const openSend = () => setSendOpen(true)
   const openReceive = () => setReceiveOpen(true)
 
@@ -52,8 +56,89 @@ function Shell() {
     setView(next)
   }
 
+  const sheets = (
+    <>
+      <SendSheet open={sendOpen} onClose={() => setSendOpen(false)} balanceRaw={balance.raw} balanceFormatted={balance.formatted} />
+      <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
+      <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
+      <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
+      <RecoverySetup />
+    </>
+  )
+
+  if (isMobile) {
+    if (status === 'loading') {
+      return (
+        <div className="safe-top min-h-dvh space-y-3 bg-page p-4">
+          <Skeleton className="h-12 w-40" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      )
+    }
+    if (!signedIn) {
+      return (
+        <div className="safe-top min-h-dvh bg-page p-3 text-ink">
+          <div className="relative overflow-hidden rounded-[28px] bg-card p-3">
+            <SignIn />
+          </div>
+        </div>
+      )
+    }
+    return (
+      <>
+        <MobileApp
+          walletRaw={balance.raw}
+          walletLoading={balance.isLoading}
+          walletError={balance.isError ? (balance.errorMessage ?? 'Could not reach the network') : undefined}
+          onRetryBalance={() => void balance.refetch()}
+          savingsRaw={savings.balanceRaw}
+          weightedApy={savings.weightedApy}
+          bestApy={bestApy}
+          hidden={hidden}
+          onToggleHidden={() => setHidden((current) => !current)}
+          vaults={vaults.data}
+          vaultsLoading={vaults.isLoading}
+          positions={positions.data}
+          onSend={openSend}
+          onReceive={openReceive}
+          onDeposit={setDepositVault}
+          onWithdraw={setWithdrawPosition}
+          banners={
+            <div className="space-y-3">
+              {!wallet && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-card p-3 pl-4">
+                  <p className="text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+                    Unlock with your passkey to send and save.
+                  </p>
+                  <Button onClick={() => void unlock()} loading={busy} className="shrink-0">
+                    Unlock
+                  </Button>
+                </div>
+              )}
+              {error && <Banner tone="error">{error}</Banner>}
+              {recoveryPending && !recoverySetupOpen && (
+                <div className="space-y-2 rounded-2xl bg-warn-bg p-4">
+                  <p className="text-sm text-pretty" style={{ color: 'var(--warn)' }}>
+                    Back up your wallet. Without a recovery phrase, losing your passkey means losing your funds. Already set it up on another device? Tap Already done.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button onClick={() => setRecoverySetupOpen(true)}>Set up recovery</Button>
+                    <button className="min-h-11 px-3 text-sm font-semibold" style={{ color: 'var(--warn)' }} onClick={markRecoverySetUp}>
+                      Already done
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          }
+        />
+        {sheets}
+      </>
+    )
+  }
+
   return (
-    <div className="min-h-dvh bg-[#f3f3f3] lg:grid lg:h-dvh lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3 lg:p-3 xl:grid-cols-[340px_minmax(0,1fr)_420px]">
+    <div className="min-h-dvh bg-page lg:grid lg:h-dvh lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3 lg:p-3 xl:grid-cols-[340px_minmax(0,1fr)_420px]">
       <aside className="p-5 lg:overflow-y-auto lg:p-3">
         <Sidebar
           view={view}
@@ -68,7 +153,7 @@ function Shell() {
         />
       </aside>
 
-      <main className="relative mx-3 mb-3 overflow-hidden rounded-[28px] bg-white p-5 lg:m-0 lg:overflow-y-auto lg:p-8">
+      <main className="relative mx-3 mb-3 overflow-hidden rounded-[28px] bg-card p-5 lg:m-0 lg:overflow-y-auto lg:p-8">
         {status === 'loading' ? (
           <div className="space-y-3 pt-4">
             <Skeleton className="h-8 w-40" />
@@ -79,7 +164,7 @@ function Shell() {
         ) : (
           <div className="mx-auto max-w-2xl space-y-4">
             {!wallet && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f5f5f5] p-3 pl-4">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3 pl-4">
                 <p className="text-xs text-pretty" style={{ color: 'var(--muted)' }}>
                   Welcome back. Use your passkey to unlock sending and saving.
                 </p>
@@ -90,7 +175,7 @@ function Shell() {
             )}
             {error && <Banner tone="error">{error}</Banner>}
             {recoveryPending && !recoverySetupOpen && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff3d6] p-3 pl-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warn-bg p-3 pl-4">
                 <p className="text-xs text-pretty" style={{ color: 'var(--warn)' }}>
                   Back up your wallet. Without a recovery phrase, losing your passkey means losing your funds. Already set it up on another device? Tap Already done, this device cannot check it.
                 </p>
@@ -132,7 +217,7 @@ function Shell() {
         )}
       </main>
 
-      <section className="mx-3 mb-3 rounded-[28px] bg-white p-3 lg:m-0 lg:overflow-y-auto" aria-label="Stats">
+      <section className="mx-3 mb-3 rounded-[28px] bg-card p-3 lg:m-0 lg:overflow-y-auto" aria-label="Stats">
         <StatsPanel signedIn={signedIn} onDeposit={setDepositVault} onWithdraw={setWithdrawPosition} />
       </section>
 
@@ -156,8 +241,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <Shell />
+      </SessionProvider>
+    </ThemeProvider>
   )
 }

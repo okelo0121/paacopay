@@ -188,7 +188,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
     return (
       <div className="space-y-5">
         <ScreenHeader title="Bridge" onBack={running ? () => undefined : onBack} />
-        <div className="rounded-2xl bg-[#f5f5f5] p-4">
+        <div className="rounded-2xl bg-surface p-4">
           <p className="display text-lg font-bold">
             {amount} USDC to {destinationName}
           </p>
@@ -257,11 +257,11 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
       </section>
 
       <div className="relative flex items-center">
-        <div className="h-px flex-1 bg-black/10" />
-        <span className="mx-3 flex size-11 items-center justify-center rounded-full bg-[#f1f1f1]">
+        <div className="h-px flex-1 bg-ink/10" />
+        <span className="mx-3 flex size-11 items-center justify-center rounded-full bg-field">
           <ArrowDown className="size-4" aria-hidden />
         </span>
-        <div className="h-px flex-1 bg-black/10" />
+        <div className="h-px flex-1 bg-ink/10" />
       </div>
 
       <section aria-label="You receive" className="space-y-1">
@@ -279,9 +279,9 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         </div>
       </section>
 
-      <label className="flex items-center gap-3 rounded-2xl bg-[#f5f5f5] p-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#ececec]">
-          <Wallet className="size-5 text-[#9a9a9a]" aria-hidden />
+      <label className="flex items-center gap-3 rounded-2xl bg-surface p-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-field">
+          <Wallet className="size-5 text-subtle" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs" style={{ color: 'var(--muted)' }}>
@@ -295,7 +295,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
             autoCapitalize="off"
             autoCorrect="off"
             aria-label={`${destinationName} recipient address`}
-            className="mono w-full bg-transparent text-sm outline-none placeholder:text-[#b4b4ba]"
+            className="mono w-full bg-transparent text-sm outline-none placeholder:text-subtle"
           />
         </span>
       </label>
@@ -309,7 +309,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
             aria-checked={speed === option.id}
             onClick={() => setSpeed(option.id)}
             className="min-h-14 rounded-2xl border-2 px-3 py-2 text-left transition-colors"
-            style={{ borderColor: speed === option.id ? 'var(--ink)' : 'transparent', background: '#f5f5f5' }}
+            style={{ borderColor: speed === option.id ? 'var(--ink)' : 'transparent', background: 'rgb(var(--c-surface))' }}
           >
             <span className="block text-sm font-semibold">{option.label}</span>
             <span className="block text-xs" style={{ color: 'var(--muted)' }}>
@@ -319,7 +319,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         ))}
       </div>
 
-      <section className="rounded-2xl bg-[#f5f5f5] p-4" aria-label="Bridge details">
+      <section className="rounded-2xl bg-surface p-4" aria-label="Bridge details">
         <Row label="Forwarding fee" value={quoteReady && q ? `${trimDecimals(q.forwarderFee)} USDC` : '—'} />
         <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
         <Row label="Arrives on" value={destinationName} />

@@ -12,6 +12,8 @@ interface AssetsProps {
   onRetry: () => void
   hidden: boolean
   onReceive: () => void
+  /** Hide the built-in title when a screen header is shown above (mobile). */
+  hideTitle?: boolean
 }
 
 interface AssetRowProps {
@@ -24,7 +26,7 @@ interface AssetRowProps {
 
 function AssetRow({ symbol, name, amount, tone, hidden }: AssetRowProps) {
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-[#f5f5f5] p-3.5">
+    <li className="flex items-center gap-3 rounded-2xl bg-surface p-3.5">
       <span
         className="flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
         style={{ background: tone }}
@@ -44,7 +46,7 @@ function AssetRow({ symbol, name, amount, tone, hidden }: AssetRowProps) {
 }
 
 /** Assets view: only the tokens held in the wallet. Activity has its own page. */
-export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden, onReceive }: AssetsProps) {
+export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden, onReceive, hideTitle }: AssetsProps) {
   const { profile } = useSession()
   const eurc = useTokenBalance(profile?.address, 'EURC')
   if (!profile) return null
@@ -56,10 +58,10 @@ export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden,
 
   return (
     <div className="space-y-6">
-      <h1 className="display text-2xl font-bold">Assets</h1>
+      {!hideTitle && <h1 className="display text-2xl font-bold">Assets</h1>}
 
       <section className="flex items-center gap-4" aria-label="Balance">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-black text-white" aria-hidden>
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-ink text-onaccent" aria-hidden>
           <DollarSign className="size-9" strokeWidth={2.5} />
         </span>
         <div className="min-w-0">
@@ -100,7 +102,7 @@ export function Assets({ walletRaw, walletLoading, walletError, onRetry, hidden,
 
       {isEmpty && (
         <div className="flex flex-col items-center gap-3 px-4 pt-12 pb-4 text-center">
-          <span className="size-16 rounded-full border-2 border-dashed border-black/15" aria-hidden />
+          <span className="size-16 rounded-full border-2 border-dashed border-ink/15" aria-hidden />
           <h2 className="display text-lg font-bold">You have no assets yet</h2>
           <p className="max-w-xs text-sm text-pretty" style={{ color: 'var(--muted)' }}>
             Receive USDC from an exchange or another wallet, or get test USDC from the faucet.

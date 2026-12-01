@@ -12,6 +12,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Browse USDC vaults, deposit, track your position, and withdraw.
 - Swap between USDC and EURC.
 - Bridge USDC to Base Sepolia or Ethereum Sepolia.
+- Use it comfortably on a phone: a dedicated mobile layout with a bottom bar, plus light and dark themes (follows your phone, or choose in Settings).
 
 The app is testnet only. Earn, swap and bridge are prototypes, not investment advice.
 

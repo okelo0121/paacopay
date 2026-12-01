@@ -35,3 +35,8 @@ Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets,
 ## Setup
 
 See `README.md` and `docs/setup-guide.md`. `VITE_CLIENT_KEY` is required; the Circle Console Allowed Domain and Passkey Domain must match the hostname serving the app.
+
+## Mobile and themes
+
+- Under 1024px wide `App.tsx` renders `src/components/mobile/MobileApp.tsx` (home, Assets, Activity, Save, Swap, Bridge screens, bottom bar, settings and stats sheets). Desktop keeps the three-column layout.
+- Colors are theme tokens (`bg-card`, `bg-surface`, `bg-field`, `text-ink`, `text-subtle`, ...) defined as CSS variables in `src/index.css` with a `.dark` override; `src/state/theme.tsx` handles System/Light/Dark. Do not add hard-coded light colors.

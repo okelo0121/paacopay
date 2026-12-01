@@ -28,7 +28,7 @@ function CoinStack() {
 }
 
 const inputClass =
-  'min-h-12 w-full rounded-full bg-[#f1f1f1] px-5 text-base outline-none placeholder:text-[#a3a3aa]'
+  'min-h-12 w-full rounded-full bg-field px-5 text-base outline-none placeholder:text-subtle'
 
 type Action = 'create' | 'signin' | 'recover'
 
@@ -51,7 +51,7 @@ function SecondaryButton({
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-black/15 bg-white px-5 text-sm font-semibold text-[#0b0b0b] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-card px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : icon}
       {children}
@@ -194,7 +194,7 @@ export function SignIn() {
                 setPhrase(event.target.value)
                 if (error) clearError()
               }}
-              className="w-full rounded-3xl bg-[#f1f1f1] px-5 py-3 text-base outline-none placeholder:text-[#a3a3aa]"
+              className="w-full rounded-3xl bg-field px-5 py-3 text-base outline-none placeholder:text-subtle"
             />
           </label>
           <Button

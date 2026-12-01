@@ -163,15 +163,15 @@ export function SwapView({ onBack }: { onBack: () => void }) {
       </section>
 
       <div className="relative flex items-center">
-        <div className="h-px flex-1 bg-black/10" />
+        <div className="h-px flex-1 bg-ink/10" />
         <button
           onClick={flip}
           aria-label="Flip tokens"
-          className="mx-3 flex size-11 items-center justify-center rounded-full bg-[#f1f1f1] hover:bg-[#e6e6e6]"
+          className="mx-3 flex size-11 items-center justify-center rounded-full bg-field hover:bg-field"
         >
           <ArrowUpDown className="size-4" aria-hidden />
         </button>
-        <div className="h-px flex-1 bg-black/10" />
+        <div className="h-px flex-1 bg-ink/10" />
       </div>
 
       <section aria-label="You receive" className="space-y-1">
@@ -191,7 +191,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
         </p>
       </section>
 
-      <section className="rounded-2xl bg-[#f5f5f5] p-4" aria-label="Swap details">
+      <section className="rounded-2xl bg-surface p-4" aria-label="Swap details">
         <Row
           label="Rate"
           value={quoteReady && q?.rate ? `1 ${tokenIn} ≈ ${q.rate.toFixed(4)} ${tokenOut}` : '—'}

@@ -16,7 +16,7 @@ export function CtaButton({
       onClick={onClick}
       disabled={!enabled || loading}
       className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition-colors disabled:cursor-not-allowed"
-      style={enabled || loading ? { background: 'var(--accent)', color: '#fff' } : { background: '#ffe3e3', color: 'var(--red)' }}
+      style={enabled || loading ? { background: 'var(--accent)', color: 'rgb(var(--c-onaccent))' } : { background: 'rgb(var(--c-danger-bg))', color: 'var(--red)' }}
     >
       {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {label}
@@ -30,7 +30,7 @@ export function ScreenHeader({ title, onBack }: { title: string; onBack: () => v
       <button
         onClick={onBack}
         aria-label="Back"
-        className="flex size-11 items-center justify-center rounded-full hover:bg-black/5"
+        className="flex size-11 items-center justify-center rounded-full hover:bg-ink/5"
       >
         <ArrowLeft className="size-5" aria-hidden />
       </button>

@@ -20,8 +20,8 @@ export function Button({ variant = 'primary', loading, full, className, children
         'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all',
         'active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40',
         full && 'w-full',
-        variant === 'primary' && 'text-white hover:brightness-110',
-        variant === 'ghost' && 'glass-pill hover:bg-black/10',
+        variant === 'primary' && 'text-onaccent hover:brightness-110',
+        variant === 'ghost' && 'glass-pill hover:bg-ink/10',
         variant === 'danger' && 'text-white hover:brightness-110',
         className,
       )}
@@ -66,7 +66,7 @@ export function Sheet({
             aria-modal="true"
             aria-label={title}
             className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px]"
-            style={{ background: '#fff' }}
+            style={{ background: 'rgb(var(--c-card))' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -78,7 +78,7 @@ export function Sheet({
               <button
                 onClick={onClose}
                 aria-label="Close"
-                className="flex size-11 items-center justify-center rounded-full hover:bg-black/5"
+                className="flex size-11 items-center justify-center rounded-full hover:bg-ink/5"
               >
                 <X className="size-4" />
               </button>
@@ -101,10 +101,10 @@ export function Banner({
   className?: string
 }) {
   const colors = {
-    info: { bg: '#f1f1f1', fg: 'var(--ink-2)' },
-    warn: { bg: '#fff3d6', fg: 'var(--warn)' },
-    error: { bg: '#ffe9ea', fg: 'var(--danger)' },
-    success: { bg: '#e3f6e8', fg: 'var(--success)' },
+    info: { bg: 'rgb(var(--c-field))', fg: 'var(--ink-2)' },
+    warn: { bg: 'rgb(var(--c-warn-bg))', fg: 'var(--warn)' },
+    error: { bg: 'rgb(var(--c-danger-bg))', fg: 'var(--danger)' },
+    success: { bg: 'rgb(var(--c-success-bg))', fg: 'var(--success)' },
   }[tone]
   return (
     <div
@@ -118,7 +118,7 @@ export function Banner({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx('animate-pulse rounded-xl bg-black/5', className)} />
+  return <div className={clsx('animate-pulse rounded-xl bg-ink/5', className)} />
 }
 
 /** Digits-and-dot amount field with a Max shortcut. */
