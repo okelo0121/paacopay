@@ -212,7 +212,7 @@ export function ReceiveFromChain() {
         <button onClick={() => setPicking(false)} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
           <ArrowLeft className="size-4" aria-hidden /> Select asset
         </button>
-        <ul className="max-h-[50dvh] space-y-1 overflow-y-auto" aria-label="Assets you can deposit">
+        <ul className="slim-scroll max-h-[50dvh] space-y-1 overflow-y-auto overscroll-contain" aria-label="Assets you can deposit">
           {sourceList.flatMap((source) => {
             const tokens: BridgeToken[] = source.eurcSupported ? ['USDC', 'EURC'] : ['USDC']
             return tokens.map((token) => (
