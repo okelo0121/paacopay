@@ -143,7 +143,7 @@ function Shell() {
 
   return (
     <div className="min-h-dvh bg-page lg:grid lg:h-dvh lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3 lg:p-3 xl:grid-cols-[340px_minmax(0,1fr)_420px]">
-      <aside className="p-5 lg:overflow-y-auto lg:p-3">
+      <aside className="slim-scroll p-5 lg:overflow-y-auto lg:p-3">
         <Sidebar
           view={view}
           onView={changeView}
@@ -158,7 +158,7 @@ function Shell() {
         />
       </aside>
 
-      <main className="relative mx-3 mb-3 overflow-hidden rounded-[28px] bg-card p-5 lg:m-0 lg:overflow-y-auto lg:p-8">
+      <main className="slim-scroll relative mx-3 mb-3 overflow-hidden rounded-[28px] bg-card p-5 lg:m-0 lg:overflow-y-auto lg:p-8">
         {status === 'loading' ? (
           <div className="space-y-3 pt-4">
             <Skeleton className="h-8 w-40" />
@@ -222,7 +222,7 @@ function Shell() {
         )}
       </main>
 
-      <section className="mx-3 mb-3 rounded-[28px] bg-card p-3 lg:m-0 lg:overflow-y-auto" aria-label="Stats">
+      <section className="slim-scroll mx-3 mb-3 rounded-[28px] bg-card p-3 lg:m-0 lg:overflow-y-auto" aria-label="Stats">
         <StatsPanel signedIn={signedIn} onDeposit={setDepositVault} onWithdraw={setWithdrawPosition} />
       </section>
 

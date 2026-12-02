@@ -189,3 +189,14 @@ export function mapWithdrawQuote(raw: unknown): WithdrawQuoteView | null {
 export function formatApy(apy: number): string {
   return `${(apy * 100).toFixed(2)}%`
 }
+
+/** Strips redundant trailing "(Arc Testnet)" / "(Testnet)" labels for cleaner consumer display. */
+export function cleanVaultName(name: string): string {
+  return name.replace(/\s*\((?:Arc\s+)?Testnet\)\s*$/i, '').trim() || name
+}
+
+/** Formats protocol strings cleanly for UI pills (e.g. "MORPHO" -> "Morpho"). */
+export function formatProtocol(protocol: string): string {
+  if (!protocol) return 'Vault'
+  return protocol.charAt(0).toUpperCase() + protocol.slice(1).toLowerCase()
+}
