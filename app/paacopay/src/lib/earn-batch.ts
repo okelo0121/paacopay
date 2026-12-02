@@ -2,7 +2,7 @@ import { encodeFunctionData, parseAbi, type Hex } from 'viem'
 import { encodeTransfer } from '@circle-fin/modular-wallets-core'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
-import type { PositionView, VaultView } from './earn-model'
+import { cleanVaultName, type PositionView, type VaultView } from './earn-model'
 import { MIN_GAS_BALANCE_RAW, gasCostToUsdc } from './fees'
 import { normalizeAddress, parseUsdcFloor } from './validate'
 import { ARC_TESTNET_ID, getReadClient, usdcAddress, type Wallet } from './wallet'
@@ -223,7 +223,7 @@ export async function sendUsdcFromSavings(params: {
     const cap = liveCaps.get(leg.vaultAddress.toLowerCase()) ?? 0n
     if (cap < leg.amountRaw) {
       throw new Error(
-        `Instant withdrawal liquidity in ${leg.vaultName} changed. Try withdrawing from Save first or enter a smaller amount.`,
+        `Instant withdrawal liquidity in ${cleanVaultName(leg.vaultName)} changed. Try withdrawing from Save first or enter a smaller amount.`,
       )
     }
   }

@@ -1,4 +1,4 @@
-import { PAACO_APP_URL } from '../app-links'
+import { PAACO_APP_URL, PAACO_X_URL } from '../app-links'
 import type { DisplayCurrencyCode } from './yield-page-types'
 
 type Props = {
@@ -81,7 +81,7 @@ export default function SiteFooter({
               Self-custodial stablecoin savings, swaps, and cross-chain transfers on Circle Arc—secured by your device passkey.
             </p>
 
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center gap-2 bg-white border border-[#F2383A]/20 rounded-full px-4 py-2 shadow-2xs">
                 <span className="text-xs text-[#231F20]/55 font-medium">Display currency:</span>
                 <select
@@ -96,6 +96,19 @@ export default function SiteFooter({
                   <option value="KES" className="bg-white text-[#231F20]">KES (KSh)</option>
                 </select>
               </div>
+
+              <a
+                href={PAACO_X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow Paaco Pay on X (@paacopay)"
+                className="inline-flex items-center gap-2 bg-white hover:bg-[#FFF4F4] border border-[#F2383A]/20 hover:border-[#F2383A]/40 rounded-full px-4 py-2 shadow-2xs text-xs font-bold text-[#231F20] hover:text-[#F2383A] transition-colors"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+                <span>@paacopay</span>
+              </a>
             </div>
           </div>
 

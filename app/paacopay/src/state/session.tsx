@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { stripMockText } from '@/lib/earn-model'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { isRecoveryMarkedDone, markRecoveryDone, recoverWallet } from '@/lib/recovery'
 import { isValidAddress, normalizeAddress } from '@/lib/validate'
@@ -78,7 +79,12 @@ function readActivity(address: string | undefined): ActivityItem[] {
   if (!address) return []
   try {
     const parsed: unknown = JSON.parse(read(activityKey(address)) ?? '[]')
-    return Array.isArray(parsed) ? (parsed as ActivityItem[]) : []
+    if (!Array.isArray(parsed)) return []
+    return (parsed as ActivityItem[]).map((item) =>
+      typeof item.label === 'string' && /mock/i.test(item.label)
+        ? { ...item, label: stripMockText(item.label) || 'Morpho Vault' }
+        : item,
+    )
   } catch {
     return []
   }

@@ -117,10 +117,11 @@ export function mapVault(raw: unknown): VaultView | null {
   if (!address) return null
   const asset = str(raw.asset, 'USDC')
   const status = str(raw.status, isRec(raw.liquidityProfile) ? str(raw.liquidityProfile.status, 'unknown') : 'unknown')
+  const rawProtocol = stripMockText(str(raw.protocol, 'MORPHO'))
   return {
     address,
-    name: str(raw.name, 'Vault'),
-    protocol: str(raw.protocol, 'MORPHO'),
+    name: cleanVaultName(str(raw.name, 'Vault')),
+    protocol: rawProtocol ? rawProtocol.toUpperCase() : 'MORPHO',
     asset,
     apy: num(raw.currentApy),
     vaultFee: typeof raw.vaultFee === 'number' ? raw.vaultFee : null,
@@ -146,7 +147,7 @@ export function mapPosition(raw: unknown): PositionView | null {
   const available = pnl?.status === 'available'
   return {
     vaultAddress: str(raw.vaultAddress),
-    vaultName: str(raw.vaultName, 'Vault'),
+    vaultName: cleanVaultName(str(raw.vaultName, 'Vault')),
     asset: str(raw.asset, 'USDC'),
     balance: amountOf(raw.currentBalance),
     shares: amountOf(raw.shares),
@@ -160,7 +161,7 @@ export function mapDepositQuote(raw: unknown): DepositQuoteView | null {
   if (!isRec(raw)) return null
   return {
     vaultAddress: str(raw.vaultAddress),
-    vaultName: str(raw.vaultName, 'Vault'),
+    vaultName: cleanVaultName(str(raw.vaultName, 'Vault')),
     deposit: amountOf(raw.deposit),
     expectedShares: amountOf(raw.expectedShares),
     sharePrice: str(raw.sharePrice, '1'),
@@ -175,7 +176,7 @@ export function mapWithdrawQuote(raw: unknown): WithdrawQuoteView | null {
   if (!isRec(raw)) return null
   return {
     vaultAddress: str(raw.vaultAddress),
-    vaultName: str(raw.vaultName, 'Vault'),
+    vaultName: cleanVaultName(str(raw.vaultName, 'Vault')),
     withdrawal: amountOf(raw.withdrawal),
     sharesToRedeem: amountOf(raw.sharesToRedeem),
     maxWithdrawable: amountOf(raw.maxWithdrawable),
@@ -190,13 +191,33 @@ export function formatApy(apy: number): string {
   return `${(apy * 100).toFixed(2)}%`
 }
 
-/** Strips redundant trailing "(Arc Testnet)" / "(Testnet)" labels for cleaner consumer display. */
+/** Removes any "Mock" prefix/word from upstream testnet vault or protocol labels. */
+export function stripMockText(value: string): string {
+  return value
+    .replace(/\s*\(\s*mock(?:\s+(?:arc\s+)?testnet)?\s*\)/gi, '')
+    .replace(/\bmock[\s_-]*morpho\b/gi, 'Morpho')
+    .replace(/\bmock[\s_-]+/gi, '')
+    .replace(/[\s_-]+mock\b/gi, '')
+    .replace(/(?:^|(?<=[\s_-]))[Mm][Oo][Cc][Kk](?=[A-Z])/g, '')
+    .replace(/\bmock\b/gi, '')
+    .replace(/\s*\(\s*\)\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+/** Strips "Mock" prefixes/words and redundant trailing "(Arc Testnet)" / "(Testnet)" labels for cleaner consumer display. */
 export function cleanVaultName(name: string): string {
-  return name.replace(/\s*\((?:Arc\s+)?Testnet\)\s*$/i, '').trim() || name
+  const withoutTestnet = name.replace(/\s*\((?:Arc\s+)?Testnet\)\s*$/i, '').trim()
+  const cleaned = stripMockText(withoutTestnet)
+  return cleaned || 'Vault'
 }
 
 /** Formats protocol strings cleanly for UI pills (e.g. "MORPHO" -> "Morpho"). */
 export function formatProtocol(protocol: string): string {
-  if (!protocol) return 'Vault'
-  return protocol.charAt(0).toUpperCase() + protocol.slice(1).toLowerCase()
+  const cleaned = stripMockText(protocol).replace(/[_-]+/g, ' ').trim()
+  if (!cleaned) return 'Vault'
+  return cleaned
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ')
 }

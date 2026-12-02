@@ -25,7 +25,7 @@ export function VaultCard({ vault, position, hidden, onClick }: VaultCardProps) 
     <button
       onClick={onClick}
       className="flex min-h-[250px] flex-col rounded-3xl bg-card p-4 text-left transition-transform active:scale-[0.99]"
-      aria-label={`${vault.name}, ${formatApy(vault.apy)} APY`}
+      aria-label={`${cleanVaultName(vault.name)}, ${formatApy(vault.apy)} APY`}
     >
       <span className="flex items-center gap-2.5">
         <span

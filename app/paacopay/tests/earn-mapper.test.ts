@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanVaultName,
   formatApy,
+  formatProtocol,
   mapDepositQuote,
   mapPosition,
   mapVault,
@@ -104,5 +106,57 @@ describe('formatApy', () => {
   it('formats decimals as percentages', () => {
     expect(formatApy(0.042)).toBe('4.20%')
     expect(formatApy(0)).toBe('0.00%')
+  })
+})
+
+describe('vault and protocol sanitization', () => {
+  it('replaces MockMorpho and removes any Mock word from vault names', () => {
+    expect(cleanVaultName('MockMorpho Vault')).toBe('Morpho Vault')
+    expect(cleanVaultName('MockMorpho USDC Vault (Arc Testnet)')).toBe('Morpho USDC Vault')
+    expect(cleanVaultName('Mock Morpho Vault')).toBe('Morpho Vault')
+    expect(cleanVaultName('Mock-Morpho USDC')).toBe('Morpho USDC')
+    expect(cleanVaultName('Mock USDC Vault')).toBe('USDC Vault')
+    expect(cleanVaultName('USDC Vault (Mock)')).toBe('USDC Vault')
+    expect(cleanVaultName('Mock')).toBe('Vault')
+  })
+
+  it('removes Mock prefixes from protocol labels', () => {
+    expect(formatProtocol('MORPHO')).toBe('Morpho')
+    expect(formatProtocol('MOCK_MORPHO')).toBe('Morpho')
+    expect(formatProtocol('MockMorpho')).toBe('Morpho')
+    expect(formatProtocol('MOCK')).toBe('Vault')
+  })
+
+  it('sanitizes vault and position names during mapping', () => {
+    expect(mapVault(raw({ name: 'MockMorpho Vault (Arc Testnet)', protocol: 'MOCK_MORPHO' }))).toMatchObject({
+      name: 'Morpho Vault',
+      protocol: 'MORPHO',
+    })
+    expect(
+      mapPosition({
+        vaultAddress: '0x1',
+        vaultName: 'MockMorpho Vault',
+        asset: 'USDC',
+        currentBalance: '1.0',
+        shares: '1.0',
+      }),
+    ).toMatchObject({ vaultName: 'Morpho Vault' })
+    expect(
+      mapDepositQuote({
+        vaultAddress: '0x1',
+        vaultName: 'MockMorpho Vault',
+        deposit: '1.0',
+        expectedShares: '1.0',
+      }),
+    ).toMatchObject({ vaultName: 'Morpho Vault' })
+    expect(
+      mapWithdrawQuote({
+        vaultAddress: '0x1',
+        vaultName: 'MockMorpho Vault',
+        withdrawal: '1.0',
+        sharesToRedeem: '1.0',
+        maxWithdrawable: '1.0',
+      }),
+    ).toMatchObject({ vaultName: 'Morpho Vault' })
   })
 })
