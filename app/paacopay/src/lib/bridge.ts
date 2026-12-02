@@ -23,8 +23,9 @@ export interface BridgeQuote {
   token: BridgeToken
   /** Fee taken out of the amount you send (the forwarding fee for USDC), in the bridged token. */
   forwarderFee: string
-  /** A fee paid from the wallet's USDC on top of the amount (CCTPx transfers), when there is one. */
+  /** A fee paid by the wallet in another token on top of the amount (CCTPx transfers), when there is one. */
   walletFee?: string
+  walletFeeToken?: string
   /** Estimated amount that arrives, after fees taken from it. "0" when the fees swallow the amount. */
   receive: string
   /** True when Circle's fee service did not return a price, so the transfer must not be offered yet. */
@@ -101,6 +102,7 @@ export function mapBridgeEstimate(
     token,
     forwarderFee: formatUsdc(own),
     walletFee: otherTotal > 0 ? trimFee(otherTotal) : undefined,
+    walletFeeToken: otherTotal > 0 ? text(fees.find((fee) => fee.token !== token)?.token) : undefined,
     receive: formatUsdc(gross > own ? gross - own : 0n),
     feeUnavailable,
     speed: input.speed,
@@ -117,11 +119,16 @@ const bridgeParams = (input: BridgeInput, recipient: string) =>
     config: { transferSpeed: input.speed },
   }) as const
 
-/** Asks Circle for fees. Needs only the wallet address, so it works before the passkey is unlocked. */
-export async function estimateBridge(address: string, input: BridgeInput, recipient: string): Promise<BridgeQuote> {
-  const [kit, adapter] = await Promise.all([getAppKit(), createReadOnlyAdapter(address)])
-  const raw: unknown = await kit.estimateBridge({ from: { adapter, chain: 'Arc_Testnet' }, ...bridgeParams(input, recipient) } as never)
+/** Asks Circle for fees for a transfer that leaves `source`. Needs only an adapter, so it works before any signing. */
+export async function estimateBridgeFrom(adapter: unknown, source: string, input: BridgeInput, recipient: string): Promise<BridgeQuote> {
+  const kit = await getAppKit()
+  const raw: unknown = await kit.estimateBridge({ from: { adapter, chain: source }, ...bridgeParams(input, recipient) } as never)
   return mapBridgeEstimate(raw, input)
+}
+
+/** Asks Circle for fees from Arc Testnet. Works before the passkey is unlocked. */
+export async function estimateBridge(address: string, input: BridgeInput, recipient: string): Promise<BridgeQuote> {
+  return estimateBridgeFrom(await createReadOnlyAdapter(address), 'Arc_Testnet', input, recipient)
 }
 
 type Listener = (step: string) => void
@@ -154,18 +161,23 @@ function summarize(result: unknown): BridgeOutcome {
   }
 }
 
-/** Runs the bridge. Only call this from the user's click on the Bridge button. */
-export async function executeBridge(wallet: Wallet, input: BridgeInput, onStep: Listener): Promise<BridgeOutcome> {
+/** Runs a bridge from `source` with the given signer adapter. Only call this from the user's click. */
+export async function runBridgeFrom(adapter: unknown, source: string, input: BridgeInput, onStep: Listener): Promise<BridgeOutcome> {
   const { recipient } = validateBridge(input)
   await ensureSubscribed()
   listener = onStep
   try {
-    const [kit, adapter] = await Promise.all([getAppKit(), createWalletAdapter(wallet)])
-    const result: unknown = await kit.bridge({ from: { adapter, chain: 'Arc_Testnet' }, ...bridgeParams(input, recipient) } as never)
+    const kit = await getAppKit()
+    const result: unknown = await kit.bridge({ from: { adapter, chain: source }, ...bridgeParams(input, recipient) } as never)
     return summarize(result)
   } finally {
     listener = undefined
   }
+}
+
+/** Runs the bridge from the passkey wallet on Arc Testnet. Only call this from the user's click on the Bridge button. */
+export async function executeBridge(wallet: Wallet, input: BridgeInput, onStep: Listener): Promise<BridgeOutcome> {
+  return runBridgeFrom(await createWalletAdapter(wallet), 'Arc_Testnet', input, onStep)
 }
 
 /** Resumes a transfer that stopped partway (for example after the burn) without repeating finished steps. */

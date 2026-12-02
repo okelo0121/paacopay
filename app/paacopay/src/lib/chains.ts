@@ -6,12 +6,16 @@ export interface BridgeDestination {
   name: string
   /** Explorer transaction URL with a {hash} placeholder, straight from the kit's chain data. */
   explorerTxTemplate: string | undefined
+  chainId?: number
+  /** Native gas token symbol, e.g. ETH. Gas on the source chain is paid in this token. */
+  nativeSymbol?: string
+  rpcUrl?: string
 }
 
 /** Used when the kit's chain list cannot be read, so the bridge screen always has somewhere to go. */
 export const FALLBACK_DESTINATIONS: BridgeDestination[] = [
-  { id: 'Base_Sepolia', name: 'Base Sepolia', explorerTxTemplate: 'https://sepolia.basescan.org/tx/{hash}' },
-  { id: 'Ethereum_Sepolia', name: 'Ethereum Sepolia', explorerTxTemplate: 'https://sepolia.etherscan.io/tx/{hash}' },
+  { id: 'Base_Sepolia', name: 'Base Sepolia', explorerTxTemplate: 'https://sepolia.basescan.org/tx/{hash}', chainId: 84532, nativeSymbol: 'ETH', rpcUrl: 'https://sepolia.base.org' },
+  { id: 'Ethereum_Sepolia', name: 'Ethereum Sepolia', explorerTxTemplate: 'https://sepolia.etherscan.io/tx/{hash}', chainId: 11155111, nativeSymbol: 'ETH' },
 ]
 
 /** Shown first, in this order; every other supported chain follows alphabetically. */
@@ -36,6 +40,9 @@ export function mapSupportedChains(raw: unknown): BridgeDestination[] {
       id,
       name: text(entry.name) ?? id.replace(/_/g, ' '),
       explorerTxTemplate: text(entry.explorerUrl),
+      chainId: typeof entry.chainId === 'number' ? entry.chainId : undefined,
+      nativeSymbol: isRecord(entry.nativeCurrency) ? text(entry.nativeCurrency.symbol) : undefined,
+      rpcUrl: Array.isArray(entry.rpcEndpoints) ? text(entry.rpcEndpoints[0]) : undefined,
     })
   }
   const rank = (id: string) => {

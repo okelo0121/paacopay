@@ -1,8 +1,9 @@
 import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, Check, CheckCircle2, ExternalLink, Loader2, Wallet } from 'lucide-react'
+import { ArrowDown, CheckCircle2, ExternalLink, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Banner, Row } from '@/components/ui/primitives'
+import { StepList } from '@/components/ui/StepList'
 import { BigAmount } from '@/components/ui/BigAmount'
 import { CtaButton, ScreenHeader } from '@/components/ui/ScreenParts'
 import { TokenPicker, type PickerOption } from '@/components/ui/TokenPicker'
@@ -42,41 +43,6 @@ const SPEEDS: { id: BridgeSpeed; label: string; hint: string }[] = [
   { id: 'FAST', label: 'Fast', hint: 'About a minute' },
   { id: 'SLOW', label: 'Standard', hint: 'Up to 20 minutes' },
 ]
-
-function StepList({
-  steps,
-  done,
-  current,
-  failed,
-}: {
-  steps: readonly (keyof typeof STEP_LABELS)[]
-  done: ReadonlySet<string>
-  current: string | undefined
-  failed: string | undefined
-}) {
-  return (
-    <ol className="space-y-3" aria-label="Bridge progress">
-      {steps.map((step) => {
-        const isDone = done.has(step)
-        const isFailed = failed === step
-        const isCurrent = !isDone && !isFailed && current === step
-        return (
-          <li key={step} className="flex items-center gap-3">
-            <span
-              className="flex size-7 shrink-0 items-center justify-center rounded-full text-white"
-              style={{ background: isDone ? 'var(--success)' : isFailed ? 'var(--danger)' : '#d9d9de' }}
-            >
-              {isDone ? <Check className="size-4" aria-hidden /> : isCurrent ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-            </span>
-            <span className="text-sm font-medium" style={{ color: isDone || isCurrent || isFailed ? 'var(--ink)' : 'var(--subtle)' }}>
-              {STEP_LABELS[step]}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 export function BridgeView({ onBack }: { onBack: () => void }) {
   const { profile, wallet, unlock, addActivity } = useSession()
@@ -361,7 +327,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
           label={token === 'USDC' ? 'Forwarding fee' : 'Bridge fee'}
           value={quoteReady && q ? `${trimDecimals(q.forwarderFee)} ${token}` : '—'}
         />
-        {quoteReady && q?.walletFee && <Row label="Bridge fee (paid in USDC)" value={`≈ ${q.walletFee} USDC`} />}
+        {quoteReady && q?.walletFee && <Row label="Bridge fee (paid from your wallet)" value={`≈ ${q.walletFee} ${q.walletFeeToken ?? 'USDC'}`} />}
         <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
         <Row label="Arrives on" value={destinationName} />
       </section>

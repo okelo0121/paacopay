@@ -1,14 +1,19 @@
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ReceiveFromChain } from '@/components/ReceiveFromChain'
+import { ReceiveQr } from '@/components/ReceiveQr'
 import { FAUCET_URL } from '@/components/Sidebar'
-import { Banner, Button, Sheet } from '@/components/ui/primitives'
+import { Button, Sheet } from '@/components/ui/primitives'
 import { ARC_TESTNET_ID } from '@/lib/wallet'
 import { buildAddressExplorerUrl } from '@/onchain-facts'
 import { useSession } from '@/state/session'
 
+type Tab = 'arc' | 'other'
+
 export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { profile } = useSession()
+  const [tab, setTab] = useState<Tab>('arc')
   const [copied, setCopied] = useState(false)
   if (!profile) return null
 
@@ -23,39 +28,59 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Receive USDC">
-      <div className="space-y-4">
-        <p className="text-sm text-pretty" style={{ color: 'var(--muted)' }}>
-          Send USDC on <strong>Arc Testnet</strong> to this address. Other networks and tokens will not arrive.
-        </p>
-        <div className="rounded-2xl bg-surface p-4">
-          <p className="mono break-all text-sm leading-relaxed">{profile.address}</p>
+    <Sheet open={open} onClose={onClose} title="Receive">
+      <div className="space-y-5">
+        <div role="tablist" aria-label="Where to receive from" className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
+          {(
+            [
+              ['arc', 'Arc Testnet'],
+              ['other', 'Other chains'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors"
+              style={{ background: tab === id ? 'rgb(var(--c-field))' : 'transparent', color: tab === id ? 'var(--ink)' : 'var(--muted)' }}
+            >
+              {label}
+              {id === 'other' && <span className="rounded-full bg-[#7c3aed] px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>}
+            </button>
+          ))}
         </div>
-        <Button full onClick={() => void copy()}>
-          {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-          {copied ? 'Copied' : 'Copy address'}
-        </Button>
-        <div className="flex flex-wrap gap-x-5">
-          <a
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            style={{ color: 'var(--accent-hover)' }}
-            href={FAUCET_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Get test USDC <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-          <a
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            style={{ color: 'var(--accent-hover)' }}
-            href={buildAddressExplorerUrl(ARC_TESTNET_ID, profile.address)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View on explorer <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        </div>
-        <Banner tone="warn">Testnet only. Do not send real funds.</Banner>
+
+        {tab === 'arc' ? (
+          <div className="space-y-5" role="tabpanel" aria-label="Receive on Arc Testnet">
+            <ReceiveQr address={profile.address} />
+            <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+              Use to receive assets on the Arc Testnet network only. Other assets will be lost forever.
+            </p>
+            <Button full onClick={() => void copy()}>
+              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              {copied ? 'Copied' : 'Copy address'}
+            </Button>
+            <div className="flex flex-wrap justify-center gap-x-5">
+              <a className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--accent-hover)' }} href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
+                Get test USDC <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
+                style={{ color: 'var(--accent-hover)' }}
+                href={buildAddressExplorerUrl(ARC_TESTNET_ID, profile.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View on explorer <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div role="tabpanel" aria-label="Receive from another chain">
+            <ReceiveFromChain />
+          </div>
+        )}
       </div>
     </Sheet>
   )
