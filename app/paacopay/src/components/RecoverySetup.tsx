@@ -179,7 +179,7 @@ function RecoverySheet() {
                 autoCorrect="off"
                 spellCheck={false}
                 disabled={step === 'saving'}
-                className="mt-1 min-h-12 w-full rounded-2xl bg-field px-4 text-base outline-none transition-shadow focus:ring-2 focus:ring-[#F2383A]/30"
+                className="mt-1 min-h-12 w-full rounded-2xl bg-field px-4 text-base outline-none transition-shadow focus:ring-2 focus:ring-ink/15"
               />
             </label>
           ))}

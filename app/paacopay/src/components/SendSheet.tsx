@@ -143,7 +143,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="glass-inner mono min-h-12 w-full rounded-2xl px-4 text-sm outline-none transition-shadow focus:ring-2 focus:ring-[#F2383A]/30"
+              className="glass-inner mono min-h-12 w-full rounded-2xl px-4 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ink/15"
             />
           </label>
           <AmountInput

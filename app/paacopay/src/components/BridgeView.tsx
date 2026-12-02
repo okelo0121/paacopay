@@ -299,7 +299,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
       <ScreenHeader title="Bridge" onBack={onBack} />
 
       <div className="space-y-2">
-        <section aria-label="You send" className="rounded-2xl bg-surface p-4">
+        <section aria-label="You send" className="rounded-2xl bg-surface p-4 transition-shadow focus-within:ring-2 focus-within:ring-ink/15">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
               You send
@@ -347,7 +347,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         </section>
       </div>
 
-      <label className="flex items-center gap-3 rounded-2xl bg-surface p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-[#F2383A]/30">
+      <label className="flex items-center gap-3 rounded-2xl bg-surface p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-ink/15">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card">
           <Wallet className="size-5 text-subtle" aria-hidden />
         </span>

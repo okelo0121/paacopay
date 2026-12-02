@@ -50,18 +50,34 @@ export function trimFee(value: number): string {
   return fixed.endsWith('.') ? fixed.slice(0, -1) : fixed
 }
 
-/** Adds up the network fee (USDC) from a kit quote's `gasFees` list. Returns undefined when it has none. */
+/**
+ * Adds up the network fee (USDC) from a kit quote's `gasFees` list. Returns undefined when it has none.
+ *
+ * Handles both SDK wire formats:
+ * - AppKit (Swap/Bridge): human decimal USDC strings (e.g. "0.0086").
+ * - EarnKit (Deposit/Withdraw): 18-decimal native wei integer strings alongside `gas`/`gasPrice`
+ *   (e.g. "15000000000000000" -> 0.015 USDC), matching `@circle-fin/provider-earn-service`'s `computeGasReserve`.
+ */
 export function sumGasFees(gasFees: unknown): string | undefined {
   if (!Array.isArray(gasFees)) return undefined
   let totalRaw = 0n
   for (const entry of gasFees) {
     if (!isRecord(entry) || (entry.token !== undefined && entry.token !== 'USDC')) continue
     const fees = isRecord(entry.fees) ? entry.fees : {}
-    const rawStr = typeof fees.fee === 'string' || typeof fees.fee === 'number' ? String(fees.fee) : undefined
+    const rawStr = typeof fees.fee === 'string' || typeof fees.fee === 'number' ? String(fees.fee).trim() : undefined
     if (!rawStr) continue
     try {
-      const parsed = parseUsdcCeil(rawStr)
-      if (parsed > 0n) totalRaw += parsed
+      const isIntegerStr = /^\d+$/.test(rawStr)
+      const hasWeiContext = fees.gas !== undefined || fees.gasPrice !== undefined
+      if (isIntegerStr && (hasWeiContext || BigInt(rawStr) >= 1_000_000_000n)) {
+        const wei = BigInt(rawStr)
+        if (wei > 0n) {
+          totalRaw += (wei + WEI_PER_MICRODOLLAR - 1n) / WEI_PER_MICRODOLLAR
+        }
+      } else {
+        const parsed = parseUsdcCeil(rawStr)
+        if (parsed > 0n) totalRaw += parsed
+      }
     } catch {
       // Ignore malformed entry.
     }

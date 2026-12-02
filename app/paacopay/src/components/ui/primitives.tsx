@@ -175,7 +175,7 @@ export function AmountInput({
   autoFocus?: boolean
 }) {
   return (
-    <div className="glass-inner rounded-2xl p-4">
+    <div className="glass-inner rounded-2xl p-4 transition-shadow focus-within:ring-2 focus-within:ring-ink/15">
       <div className="flex items-baseline gap-1.5">
         <span className="display text-3xl font-bold" style={{ color: value ? 'var(--ink)' : 'var(--subtle)' }} aria-hidden>
           $

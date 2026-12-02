@@ -26,7 +26,7 @@
   --accent-hover: #dc2626;
   --red: #f2383a;
   --red-deep: #dc2626;
-  --focus: #f2383a;
+  --focus: rgb(var(--c-ink) / 0.32);
   --success: #1a8a3a;
   --danger: #c4162a;
   --warn: #7a5200;
@@ -100,12 +100,16 @@ body {
   border: 0;
 }
 
-input:focus-visible,
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+input:focus,
+input:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

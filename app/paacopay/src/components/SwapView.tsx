@@ -159,7 +159,7 @@ export function SwapView({ onBack }: { onBack: () => void }) {
       <ScreenHeader title="Swap" onBack={onBack} />
 
       <div className="space-y-2">
-        <section aria-label="You swap" className="rounded-2xl bg-surface p-4">
+        <section aria-label="You swap" className="rounded-2xl bg-surface p-4 transition-shadow focus-within:ring-2 focus-within:ring-ink/15">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
               You swap

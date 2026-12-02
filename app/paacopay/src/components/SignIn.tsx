@@ -29,7 +29,7 @@ function CoinStack() {
 }
 
 const inputClass =
-  'min-h-12 w-full rounded-full bg-field px-5 text-base outline-none placeholder:text-subtle'
+  'min-h-12 w-full rounded-full bg-field px-5 text-base outline-none transition-shadow placeholder:text-subtle focus:ring-2 focus:ring-ink/15'
 
 type Action = 'create' | 'signin' | 'recover'
 

@@ -42,4 +42,16 @@ describe('fee helpers', () => {
     })
     expect(quote?.networkFee).toBe('0.001')
   })
+
+  it('converts EarnKit 18-decimal wei integer gasFees.fees.fee strings to USDC instead of treating them as whole dollars', () => {
+    // 0.015 USDC in 18-decimal native wei (EarnKit wire format)
+    const gasFees = [
+      {
+        name: 'Withdraw',
+        token: 'USDC',
+        fees: { gas: '150000', gasPrice: '100000000000', fee: '15000000000000000' },
+      },
+    ]
+    expect(sumGasFees(gasFees)).toBe('0.015')
+  })
 })

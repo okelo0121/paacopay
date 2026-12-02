@@ -104,7 +104,7 @@ export function TokenPicker({
           <div className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-ink/[0.06] bg-card shadow-[0_16px_48px_rgba(0,0,0,0.18)]">
             {searchable && (
               <div className="border-b border-ink/5 p-2">
-                <label className="flex items-center gap-2 rounded-xl bg-surface px-2.5 py-2">
+                <label className="flex items-center gap-2 rounded-xl bg-surface px-2.5 py-2 transition-shadow focus-within:ring-2 focus-within:ring-ink/15">
                   <Search className="size-3.5 shrink-0 text-subtle" aria-hidden />
                   <input
                     type="text"
