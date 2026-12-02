@@ -1,9 +1,12 @@
-import { ArrowDown, ArrowLeftRight, ArrowUpRight, DollarSign } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUpRight, DollarSign, Globe, Zap } from 'lucide-react'
+import { useState } from 'react'
 import { AssetIcon } from '@/components/ui/AssetIcon'
 import { Money } from '@/components/Sidebar'
 import { Button, Skeleton } from '@/components/ui/primitives'
+import { UnifiedBalanceSheet, type UnifiedMode } from '@/components/UnifiedBalanceSheet'
 import { useTokenBalance } from '@/hooks/useTokenBalance'
-import { formatUsd, trimDecimals } from '@/lib/money-format'
+import { useUnifiedBalance } from '@/hooks/useUnifiedBalance'
+import { formatUsd, splitUsd, trimDecimals } from '@/lib/money-format'
 import { formatUsdc } from '@/onchain-money'
 import { useSession } from '@/state/session'
 
@@ -53,7 +56,7 @@ function AssetRow({ symbol, name, amount, hidden }: AssetRowProps) {
   )
 }
 
-/** Assets view: only the tokens held in the wallet. Activity has its own page. */
+/** Assets view: tokens held in the wallet + Circle Gateway Unified Balance across testnets. */
 export function Assets({
   walletRaw,
   walletLoading,
@@ -67,12 +70,16 @@ export function Assets({
 }: AssetsProps) {
   const { profile } = useSession()
   const eurc = useTokenBalance(profile?.address, 'EURC')
+  const unified = useUnifiedBalance(profile?.address)
+  const [unifiedOpen, setUnifiedOpen] = useState(false)
+  const [unifiedMode, setUnifiedMode] = useState<UnifiedMode>('deposit')
   if (!profile) return null
 
   const hasUsdc = walletRaw !== undefined && walletRaw > 0n
   const hasEurc = eurc.raw !== undefined && eurc.raw > 0n
   const loading = walletLoading || (eurc.isLoading && !hasUsdc)
   const isEmpty = !loading && !walletError && !hasUsdc && !hasEurc
+  const unifiedSplit = splitUsd(unified.confirmedRaw)
 
   return (
     <div className="space-y-5">
@@ -100,7 +107,11 @@ export function Assets({
                 </button>
               </p>
             ) : (
-              <Money raw={walletRaw} hidden={hidden} className="display mt-1 block text-4xl font-bold sm:text-[44px] sm:leading-none" />
+              <Money
+                raw={walletRaw}
+                hidden={hidden}
+                className="display mt-1 block text-4xl font-bold sm:text-[44px] sm:leading-none"
+              />
             )}
           </div>
         </div>
@@ -164,6 +175,101 @@ export function Assets({
           </Button>
         </div>
       )}
+
+      {/* Circle Gateway Unified Balance (Cross-Chain <500ms USDC) */}
+      <section aria-label="Unified Balance" className="rounded-3xl bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="flex size-8 items-center justify-center rounded-xl"
+              style={{ background: 'rgba(242, 56, 58, 0.12)', color: 'var(--red)' }}
+              aria-hidden
+            >
+              <Globe className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold leading-tight">Unified Balance</h2>
+              <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
+                Circle Gateway · Multi-chain USDC
+              </p>
+            </div>
+          </div>
+          <span
+            className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+            style={{ background: 'rgba(242, 56, 58, 0.10)', color: 'var(--red)' }}
+          >
+            <Zap className="size-3" aria-hidden />
+            &lt;500ms spend
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+          {unified.isLoading ? (
+            <Skeleton className="h-9 w-32" />
+          ) : (
+            <p className="display text-3xl font-bold tabular-nums">
+              {hidden ? '$••••' : `$${unifiedSplit.whole}`}
+              {!hidden && <span style={{ color: 'var(--subtle)' }}>.{unifiedSplit.cents}</span>}
+            </p>
+          )}
+          {unified.pendingRaw > 0n && !hidden && (
+            <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[11px] font-semibold" style={{ color: 'var(--warn)' }}>
+              +{formatUsd(formatUsdc(unified.pendingRaw))} pending
+            </span>
+          )}
+        </div>
+
+        {unified.data && unified.data.chains.length > 0 ? (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {unified.data.chains.map((entry) => (
+              <span
+                key={entry.chain}
+                className="rounded-full bg-card px-2.5 py-1 text-[11px] font-medium tabular-nums"
+                style={{ color: 'var(--ink-2)' }}
+              >
+                {entry.chainLabel}: {hidden ? '••••' : formatUsd(entry.confirmed)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs leading-relaxed text-pretty" style={{ color: 'var(--muted)' }}>
+            Hold one cross-chain USDC balance across Arc, Base, Arbitrum, and Ethereum—spend to any chain in under 500ms.
+          </p>
+        )}
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button
+            variant="ghost"
+            full
+            className="min-h-10 bg-card text-xs hover:bg-card/80"
+            onClick={() => {
+              setUnifiedMode('deposit')
+              setUnifiedOpen(true)
+            }}
+          >
+            Top up Unified
+          </Button>
+          <Button
+            full
+            className="min-h-10 text-xs"
+            onClick={() => {
+              setUnifiedMode('spend')
+              setUnifiedOpen(true)
+            }}
+          >
+            Instant spend
+          </Button>
+        </div>
+      </section>
+
+      <UnifiedBalanceSheet
+        open={unifiedOpen}
+        mode={unifiedMode}
+        onModeChange={setUnifiedMode}
+        walletBalanceRaw={walletRaw}
+        unifiedConfirmedRaw={unified.confirmedRaw}
+        onClose={() => setUnifiedOpen(false)}
+      />
     </div>
   )
 }

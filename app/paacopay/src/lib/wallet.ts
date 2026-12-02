@@ -366,14 +366,30 @@ export async function estimateSendFee(wallet: Wallet, to: Hex, amount: string): 
 }
 
 /** EIP-1193 provider for Earn/App Kit: batches [approve, action] into one user operation (the wallet pays the network fee in USDC). */
-export function createWalletProvider(wallet: Wallet, callPolicy?: CallPolicy) {
+export function createWalletProvider(
+  wallet: Wallet,
+  callPolicy?: CallPolicy,
+  options?: { allowGatewayTypedData?: boolean },
+) {
   const read = getReadClient()
+  const signTypedData = options?.allowGatewayTypedData
+    ? async (typedData: Record<string, unknown>): Promise<Hex> => {
+        const domain = typedData.domain as Record<string, unknown> | undefined
+        const domainName = typeof domain?.name === 'string' ? domain.name : ''
+        // Restrict EIP-712 passkey signing strictly to Circle Gateway burn intents.
+        if (!/gateway/i.test(domainName)) {
+          throw new Error(`Refused to sign typed data for unrecognized domain "${domainName || 'unknown'}".`)
+        }
+        return wallet.account.signTypedData(typedData as Parameters<typeof wallet.account.signTypedData>[0])
+      }
+    : undefined
   return createSmartAccountProvider({
     address: wallet.address,
     chainId: ARC_TESTNET_ID,
     bundler: wallet.bundlerClient,
     forward: (req) => read.request(req as never),
     callPolicy,
+    signTypedData,
   })
 }
 

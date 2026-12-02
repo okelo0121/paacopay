@@ -60,7 +60,13 @@ function Shell() {
 
   const sheets = (
     <>
-      <SendSheet open={sendOpen} onClose={() => setSendOpen(false)} balanceRaw={balance.raw} balanceFormatted={balance.formatted} />
+      <SendSheet
+        open={sendOpen}
+        onClose={() => setSendOpen(false)}
+        balanceRaw={balance.raw}
+        balanceFormatted={balance.formatted}
+        positions={positions.data}
+      />
       <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
       <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
       <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
@@ -235,6 +241,7 @@ function Shell() {
             onClose={() => setSendOpen(false)}
             balanceRaw={balance.raw}
             balanceFormatted={balance.formatted}
+            positions={positions.data}
           />
           <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
           <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />

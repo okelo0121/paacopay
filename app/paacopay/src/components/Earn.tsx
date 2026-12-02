@@ -8,9 +8,12 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react'
+import { useState } from 'react'
+import { RebalanceSheet } from '@/components/RebalanceSheet'
 import { Banner, Button, Skeleton } from '@/components/ui/primitives'
 import { bestVault, totalsOf, usePositions, useVaults } from '@/hooks/useEarnData'
 import { displayUsdc } from '@/hooks/useUsdcBalance'
+import { findRebalanceOpportunity, type RebalanceOpportunity } from '@/lib/earn-batch'
 import {
   cleanVaultName,
   formatApy,
@@ -270,8 +273,10 @@ interface EarnProps {
 export function Earn({ hideHeader, onDeposit, onWithdraw }: EarnProps) {
   const vaults = useVaults()
   const positions = usePositions()
+  const [rebalanceTarget, setRebalanceTarget] = useState<RebalanceOpportunity | null>(null)
   const best = bestVault(vaults.data)
   const hasPositions = (positions.data?.length ?? 0) > 0
+  const rebalanceOpportunity = findRebalanceOpportunity(positions.data, vaults.data)
 
   const vaultByAddress = new Map(
     (vaults.data ?? []).map((vault) => [vault.address.toLowerCase(), vault] as const),
@@ -333,6 +338,40 @@ export function Earn({ hideHeader, onDeposit, onWithdraw }: EarnProps) {
             onDeposit={onDeposit}
             onWithdraw={onWithdraw}
           />
+
+          {rebalanceOpportunity && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              style={{ background: 'rgba(242, 56, 58, 0.08)' }}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white"
+                  style={{ background: 'var(--red)' }}
+                  aria-hidden
+                >
+                  <Sparkles className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold" style={{ color: 'var(--red)' }}>
+                    Earn +{formatApy(rebalanceOpportunity.apyGain)} more APY
+                  </p>
+                  <p className="truncate text-xs" style={{ color: 'var(--ink-2)' }}>
+                    Move {formatUsd(rebalanceOpportunity.amountFormatted)} from{' '}
+                    {cleanVaultName(rebalanceOpportunity.source.vaultName)} →{' '}
+                    {cleanVaultName(rebalanceOpportunity.target.name)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRebalanceTarget(rebalanceOpportunity)}
+                className="min-h-9 shrink-0 rounded-full bg-ink px-4 text-xs font-semibold text-onaccent transition-opacity hover:opacity-90"
+              >
+                Move in 1 tap
+              </button>
+            </div>
+          )}
 
           <section className="space-y-2.5" aria-label="Your savings">
             <h2
@@ -463,6 +502,8 @@ export function Earn({ hideHeader, onDeposit, onWithdraw }: EarnProps) {
       >
         {EARN_DISCLAIMER}
       </div>
+
+      <RebalanceSheet opportunity={rebalanceTarget} onClose={() => setRebalanceTarget(null)} />
     </div>
   )
 }

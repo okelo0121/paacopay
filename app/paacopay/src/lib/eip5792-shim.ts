@@ -46,6 +46,11 @@ export interface SmartAccountProviderOptions {
   forward: (request: { method: string; params?: unknown }) => Promise<unknown>
   /** Optional policy constraining target addresses and native value on submitted calls. */
   callPolicy?: CallPolicy
+  /**
+   * Optional scoped EIP-712 signer (e.g. Circle Gateway burn intents only).
+   * When omitted, `eth_signTypedData_v4` is rejected with 4200.
+   */
+  signTypedData?: (typedData: Record<string, unknown>) => Promise<Hex>
 }
 
 interface RawCall {
@@ -115,7 +120,7 @@ function formatReceiptLogs(logs: readonly unknown[] | undefined): unknown[] {
 }
 
 export function createSmartAccountProvider(options: SmartAccountProviderOptions): EIP1193Provider {
-  const { address, chainId, bundler, forward, callPolicy } = options
+  const { address, chainId, bundler, forward, callPolicy, signTypedData } = options
   const chainHex = toHex(chainId)
   const sameAddress = (value: unknown) => typeof value === 'string' && value.toLowerCase() === address.toLowerCase()
 
@@ -201,8 +206,27 @@ export function createSmartAccountProvider(options: SmartAccountProviderOptions)
       }
 
       case 'personal_sign':
-      case 'eth_signTypedData_v4':
         throw new ProviderRpcError('Signing arbitrary messages is not supported in paaco pay.', 4200)
+
+      case 'eth_signTypedData_v4': {
+        if (!signTypedData) {
+          throw new ProviderRpcError('Signing arbitrary messages is not supported in paaco pay.', 4200)
+        }
+        const [signerAddr, rawPayload] = args
+        if (typeof signerAddr === 'string' && !sameAddress(signerAddr)) {
+          throw new ProviderRpcError('The signer does not match the connected smart account.', 4100)
+        }
+        let parsed: Record<string, unknown>
+        try {
+          parsed = typeof rawPayload === 'string' ? (JSON.parse(rawPayload) as Record<string, unknown>) : (rawPayload as Record<string, unknown>)
+        } catch {
+          throw new ProviderRpcError('Typed data payload is not valid JSON.', -32602)
+        }
+        if (!parsed || typeof parsed !== 'object') {
+          throw new ProviderRpcError('Typed data payload is missing.', -32602)
+        }
+        return signTypedData(parsed)
+      }
 
       default:
         return forward({ method, params })

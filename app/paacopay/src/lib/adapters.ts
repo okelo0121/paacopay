@@ -6,10 +6,14 @@ import { ARC_TESTNET_ID, createWalletProvider, getAdapterPublicClient, getReadCl
  * Adapter that signs through the passkey wallet. Kits that batch (Earn, Swap, Bridge) detect the
  * EIP-5792 support of our provider and send [approve, action] as ONE user operation.
  */
-export async function createWalletAdapter(wallet: Wallet, callPolicy?: CallPolicy) {
+export async function createWalletAdapter(
+  wallet: Wallet,
+  callPolicy?: CallPolicy,
+  options?: { allowGatewayTypedData?: boolean },
+) {
   const { createViemAdapterFromProvider } = await import('@circle-fin/adapter-viem-v2')
   return createViemAdapterFromProvider({
-    provider: createWalletProvider(wallet, callPolicy),
+    provider: createWalletProvider(wallet, callPolicy, options),
     getPublicClient: getAdapterPublicClient,
   })
 }
