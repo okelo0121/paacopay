@@ -21,31 +21,31 @@ export default function MainFaqFooter({ site }: Props) {
                 <div className="space-y-3" id="faq-container">
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => site.toggleFaq(0)} aria-expanded={site.openFaqs.includes(0)} aria-controls="faq-body-0" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>What is a passkey wallet and how does it work without a seed phrase?</span>
+                      <span>What is a passkey wallet and how does recovery work?</span>
                       <span id="faq-icon-0" className="text-xl text-[#F2383A] transition-transform duration-200">{site.openFaqs.includes(0) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-0" className={`${site.openFaqs.includes(0) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      A passkey uses your device's built-in biometric hardware (Face ID, Touch ID, or Windows Hello) to generate a cryptographic keypair stored securely in your device's enclave. Your smart account verifies those signatures directly onchain—meaning you never have to write down or risk losing a 12-word recovery phrase.
+                      A passkey uses your device's built-in biometric hardware (Face ID, Touch ID, or Windows Hello) to sign ERC-4337 transactions from your Circle Modular Wallet. You also set up a 12-word BIP-39 recovery phrase offline so you can authorize a new passkey if your device is lost and revoke compromised passkeys onchain.
                     </div>
                   </div>
       
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => site.toggleFaq(1)} aria-expanded={site.openFaqs.includes(1)} aria-controls="faq-body-1" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>How does Autodeposit work, and can I withdraw anytime?</span>
+                      <span>How do Morpho savings vaults work, and can I withdraw anytime?</span>
                       <span id="faq-icon-1" className="text-xl text-[#F2383A] transition-transform duration-200">{site.openFaqs.includes(1) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-1" className={`${site.openFaqs.includes(1) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      When Autodeposit is enabled, idle USDC in your smart account is automatically routed into whitelisted, over-collateralized lending reserves on Circle Arc via an onchain policy. There are zero lockup periods—you can send, swap, or withdraw your full balance at any moment.
+                      You browse live Arc Testnet USDC vaults surfaced by Circle Earn Kit and approve + deposit in a single batched passkey transaction. Withdrawals return USDC directly to your wallet at any time, subject to vault liquidity and a small USDC network fee.
                     </div>
                   </div>
       
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => site.toggleFaq(2)} aria-expanded={site.openFaqs.includes(2)} aria-controls="faq-body-2" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>Is my money safe? Can Paaco Pay ever move my funds?</span>
+                      <span>Is this live on mainnet, and can Paaco Pay move my funds?</span>
                       <span id="faq-icon-2" className="text-xl text-[#F2383A] transition-transform duration-200">{site.openFaqs.includes(2) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-2" className={`${site.openFaqs.includes(2) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      Your funds remain inside your own self-custodial smart account at all times. Our automation is strictly bounded by an onchain policy that only permits depositing into or withdrawing from audited yield reserves—it cannot send funds to any external address without your biometric passkey signature.
+                      Paaco Pay currently runs on Arc Testnet only (balances have no real value). Everything runs in your browser against your self-custodial Circle smart account—Paaco Pay has no backend custody and cannot move funds without your passkey signature.
                     </div>
                   </div>
       
@@ -147,7 +147,7 @@ export default function MainFaqFooter({ site }: Props) {
                     <ul className="space-y-2.5 text-sm text-[#231F20]/65">
                       <li><a href="#security" className="hover:text-[#F2383A] transition-colors">Passkey Smart Accounts</a></li>
                       <li><a href="#security" className="hover:text-[#F2383A] transition-colors">Circle Arc Settlement</a></li>
-                      <li><a href="#security" className="hover:text-[#F2383A] transition-colors">Onchain Policy Engine</a></li>
+                      <li><a href="#security" className="hover:text-[#F2383A] transition-colors">Wallet Security</a></li>
                       <li><a href="#security" className="hover:text-[#F2383A] transition-colors">Arc Studio Build</a></li>
                     </ul>
                   </div>

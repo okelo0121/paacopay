@@ -114,6 +114,6 @@ describe.skipIf(!live)('Swap and Bridge through the EIP-5792 shim (live estimate
       .catch((error: unknown) => console.log('SWAP_ERR', String((error as Error).message).slice(0, 300)))
     await waitForSubmission(submitted)
     console.log('SWAP_USEROPS', submitted.map((calls) => calls.length))
-    expect(submitted.length).toBeGreaterThanOrEqual(0)
+    expect(submitted.length).toBeGreaterThanOrEqual(1)
   }, 60_000)
 })

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { api } from '@/lib/api'
 import type { PositionView, VaultView } from '@/lib/earn-model'
-import { formatUsdc, parseUsdc } from '@/onchain-money'
+import { parseUsdcFloor } from '@/lib/validate'
+import { formatUsdc } from '@/onchain-money'
 import { useSession } from '@/state/session'
 
 export function useVaults(enabled = true) {
@@ -16,18 +17,23 @@ export function useVaults(enabled = true) {
 
 export function usePositions(enabled = true) {
   const address = useSession().profile?.address
-  return useQuery({
+  const query = useQuery({
     queryKey: ['positions', address],
-    queryFn: async () => (await api.positions(address ?? '')).positions,
+    queryFn: async () => api.positions(address ?? ''),
     retry: 1,
     enabled: enabled && Boolean(address),
     refetchInterval: 30_000,
   })
+  return {
+    ...query,
+    data: query.data?.positions,
+    failedCount: query.data?.failedCount ?? 0,
+  }
 }
 
 const safeParse = (value: string): bigint => {
   try {
-    return parseUsdc(value)
+    return parseUsdcFloor(value)
   } catch {
     return 0n
   }

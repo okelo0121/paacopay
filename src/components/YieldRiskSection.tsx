@@ -11,25 +11,25 @@ export default function YieldRiskSection() {
                   Clear guardrails. Honest disclosures.
                 </h2>
                 <p className="text-white/85 text-lg mt-4 leading-relaxed">
-                  Real yield comes with real mechanics. Here is exactly how your funds are protected—and what risks exist in onchain lending.
+                  Paaco Pay is an Arc Testnet prototype—not an audited mainnet financial product and not investment advice. Here is how transactions are protected and what risks apply.
                 </p>
               </div>
       
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 <div className="lg:col-span-6 bg-white text-[#231F20] rounded-[2.75rem] p-8 sm:p-10 shadow-2xl shadow-red-950/20 flex flex-col justify-between">
                   <div>
-                    <span className="text-xs font-mono-tech font-bold uppercase tracking-wider text-[#F2383A]">Policy-Enforced Protection</span>
+                    <span className="text-xs font-mono-tech font-bold uppercase tracking-wider text-[#F2383A]">Explicit User Signing</span>
                     <h3 className="text-2xl sm:text-3xl font-bold text-[#231F20] mt-3 leading-snug">
-                      Your smart account cannot send funds to unapproved contracts.
+                      Every deposit and withdrawal requires your passkey approval.
                     </h3>
                     <p className="text-[#231F20]/70 mt-4 leading-relaxed">
-                      Even if our offchain rate-monitoring service went offline or experienced a bug, the onchain policy inside your wallet strictly restricts automated calls to <code className="text-xs font-mono-tech bg-[#FFF4F4] text-[#F2383A] px-2 py-1 rounded-full font-semibold">deposit()</code> and <code className="text-xs font-mono-tech bg-[#FFF4F4] text-[#F2383A] px-2 py-1 rounded-full font-semibold">withdraw()</code> on audited Circle Arc pools.
+                      There is no background automation moving your funds without your consent. Before you sign a Morpho vault transaction in /app, client-side guardrails check the live quote, restrict calls to USDC and the selected vault address with zero native value, and verify gas reserves.
                     </p>
                   </div>
       
                   <div className="mt-8 pt-6 border-t border-[#231F20]/[0.06] flex items-center justify-between text-xs font-mono-tech">
                     <span className="text-[#231F20]/55">CUSTODY STATUS</span>
-                    <span className="text-[#F2383A] font-bold">100% NON-CUSTODIAL</span>
+                    <span className="text-[#F2383A] font-bold">SELF-CUSTODIAL (TESTNET)</span>
                   </div>
                 </div>
       
@@ -40,7 +40,7 @@ export default function YieldRiskSection() {
                       <span className="text-xs font-mono-tech text-white/80">MARKET RISK</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      4.20% APY reflects current borrower demand and Treasury yields. Rates fluctuate dynamically onchain and are never fixed guarantees.
+                      Vault APYs fluctuate dynamically based on testnet borrowing demand and liquidity. Returns can be zero or negative and are never guaranteed.
                     </p>
                   </div>
       
@@ -50,17 +50,17 @@ export default function YieldRiskSection() {
                       <span className="text-xs font-mono-tech text-white/80">PROTOCOL RISK</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      Supplying USDC or EURC to audited lending reserves carries residual smart-contract risk or temporary high-utilization delays during extreme market volatility.
+                      Vaults are third-party Morpho-powered contracts surfaced by Circle Earn Kit. Withdrawals depend on available vault liquidity and carry smart-contract risk.
                     </p>
                   </div>
       
                   <div className="bg-white/14 backdrop-blur-md rounded-[2.25rem] p-6 sm:p-7 border border-white/20">
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-bold text-white">3. Stablecoin Peg Integrity</h3>
-                      <span className="text-xs font-mono-tech text-white/80">ISSUER RISK</span>
+                      <h3 className="text-lg font-bold text-white">3. Testnet &amp; Recovery Responsibility</h3>
+                      <span className="text-xs font-mono-tech text-white/80">PROTOTYPE STATUS</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      Paaco Save supports only regulated, 1:1 cash-and-Treasury backed stablecoins (USDC &amp; EURC) issued natively on Circle Arc.
+                      Keep your 12-word recovery phrase offline and revoke lost passkeys in Wallet Security. Do not treat testnet balances as real value.
                     </p>
                   </div>
                 </div>

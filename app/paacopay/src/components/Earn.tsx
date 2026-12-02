@@ -100,6 +100,15 @@ export function Earn({ hideHeader, onDeposit, onWithdraw }: EarnProps) {
         {EARN_DISCLAIMER}
       </div>
 
+      {positions.failedCount > 0 && (
+        <Banner tone="warn">
+          Could not load balances for {positions.failedCount} vault{positions.failedCount === 1 ? '' : 's'} right now.{' '}
+          <button className="underline" onClick={() => void positions.refetch()}>
+            Retry
+          </button>
+        </Banner>
+      )}
+
       {positions.data && hasPositions && (
         <section className="space-y-3" aria-label="Your savings">
           {positions.data.map((position) => (

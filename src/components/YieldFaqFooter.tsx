@@ -31,31 +31,31 @@ export default function YieldFaqFooter({ state }: Props) {
       
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => state.toggleFaq(1)} aria-expanded={state.openFaqs.includes(1)} aria-controls="faq-body-1" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>Does Paaco Pay charge a performance fee on my yield?</span>
+                      <span>What fees apply when depositing or withdrawing?</span>
                       <span id="faq-icon-1" className="text-xl text-[#F2383A] transition-transform duration-200">{state.openFaqs.includes(1) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-1" className={`${state.openFaqs.includes(1) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      The 4.20% APY displayed in the app is your net rate after protocol routing. There are zero deposit fees, zero withdrawal fees, and zero monthly account maintenance charges.
+                      Paaco Pay does not charge a monthly account fee. Standard Arc network gas fees (paid in liquid USDC) apply when you sign a deposit or withdrawal user operation, and live vault rates are quoted directly from Morpho via Circle EarnKit.
                     </div>
                   </div>
       
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => state.toggleFaq(2)} aria-expanded={state.openFaqs.includes(2)} aria-controls="faq-body-2" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>Can I turn off Autodeposit at any time?</span>
+                      <span>Do I stay in control of every vault deposit and withdrawal?</span>
                       <span id="faq-icon-2" className="text-xl text-[#F2383A] transition-transform duration-200">{state.openFaqs.includes(2) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-2" className={`${state.openFaqs.includes(2) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      Yes. Flipping Autodeposit off in your dashboard immediately stops new incoming funds from being routed into yield reserves, and you can withdraw existing vault balances back to your base wallet in one tap.
+                      Yes. Nothing moves automatically without your signature. You choose the Morpho vault, review the live EarnKit deposit or withdrawal quote, and authorize each action with your device passkey.
                     </div>
                   </div>
       
                   <div className="bg-[#FBF9F8] rounded-3xl border border-[#231F20]/[0.07] overflow-hidden">
                     <button onClick={() => state.toggleFaq(3)} aria-expanded={state.openFaqs.includes(3)} aria-controls="faq-body-3" className="w-full px-6 py-5 text-left flex items-center justify-between font-bold text-[#231F20] hover:text-[#F2383A] transition-colors">
-                      <span>Is there a minimum deposit required to earn 4.20% APY?</span>
+                      <span>Is there a minimum balance or lockup period?</span>
                       <span id="faq-icon-3" className="text-xl text-[#F2383A] transition-transform duration-200">{state.openFaqs.includes(3) ? '−' : '+'}</span>
                     </button>
                     <div id="faq-body-3" className={`${state.openFaqs.includes(3) ? '' : 'hidden'} px-6 pb-5 text-sm text-[#231F20]/70 leading-relaxed`}>
-                      No minimum balance is required. Whether you hold $10 USDC or $100,000 USDC, your balance earns the exact same competitive onchain rate from day one.
+                      Vault positions have no fixed lockup and can be withdrawn back to your wallet whenever vault liquidity is available. Keep a small amount of liquid USDC in your wallet to cover Arc network gas when withdrawing.
                     </div>
                   </div>
                 </div>
@@ -72,13 +72,13 @@ export default function YieldFaqFooter({ state }: Props) {
                     <div className="max-w-xl">
                       <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-mono-tech font-bold mb-4">
                         <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                        4.20% APY ON USDC • 3.85% ON EURC
+                        ARC TESTNET • CIRCLE EARNKIT &amp; MORPHO
                       </div>
                       <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.04]">
-                        Stop leaving yield on the table.
+                        Try passkey savings on Arc Testnet.
                       </h2>
                       <p className="text-white/85 text-base sm:text-lg mt-3 leading-relaxed">
-                        Create your passkey wallet in seconds and let Autodeposit put every idle dollar to work on Circle Arc.
+                        Create your passkey smart account in seconds, grab testnet USDC, and test Morpho vault deposits and withdrawals on Circle Arc.
                       </p>
                     </div>
       
@@ -108,7 +108,7 @@ export default function YieldFaqFooter({ state }: Props) {
                     </a>
       
                     <p className="text-sm text-[#231F20]/65 leading-relaxed max-w-sm">
-                      Automated stablecoin savings and global payments on Circle Arc. Self-custodial by design, secured by your device passkey.
+                      Passkey-secured stablecoin savings, swaps, and cross-chain transfers on Arc Testnet. Self-custodial by design.
                     </p>
       
                     <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-[#231F20]/[0.08] shadow-2xs">
@@ -116,27 +116,26 @@ export default function YieldFaqFooter({ state }: Props) {
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F2383A] opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#F2383A]"></span>
                       </span>
-                      <span className="text-xs font-mono-tech font-semibold text-[#231F20]">Yield Router: 4.20% APY Live</span>
+                      <span className="text-xs font-mono-tech font-semibold text-[#231F20]">Arc Testnet • Morpho EarnKit</span>
                     </div>
                   </div>
       
                   <div className="lg:col-span-2 space-y-3.5">
                     <h4 className="text-xs font-mono-tech font-bold uppercase tracking-wider text-[#231F20]">Yield</h4>
                     <ul className="space-y-2.5 text-sm text-[#231F20]/65">
-                      <li><a href="#routing" className="hover:text-[#F2383A] transition-colors">Autodeposit Engine</a></li>
-                      <li><a href="#reserves" className="hover:text-[#F2383A] transition-colors">USDC Prime Pool</a></li>
-                      <li><a href="#reserves" className="hover:text-[#F2383A] transition-colors">EURC Reserve</a></li>
-                      <li><a href="#simulator" className="hover:text-[#F2383A] transition-colors">Wealth Simulator</a></li>
+                      <li><a href="#routing" className="hover:text-[#F2383A] transition-colors">EarnKit Routing</a></li>
+                      <li><a href="#reserves" className="hover:text-[#F2383A] transition-colors">Morpho Vaults</a></li>
+                      <li><a href="#simulator" className="hover:text-[#F2383A] transition-colors">Yield Simulator</a></li>
                     </ul>
                   </div>
       
                   <div className="lg:col-span-2 space-y-3.5">
                     <h4 className="text-xs font-mono-tech font-bold uppercase tracking-wider text-[#231F20]">Security</h4>
                     <ul className="space-y-2.5 text-sm text-[#231F20]/65">
-                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Bounded Policies</a></li>
-                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Reserve Audits</a></li>
-                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Passkey Enclave</a></li>
-                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Risk Framework</a></li>
+                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Call Allowlisting</a></li>
+                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Passkey Signing</a></li>
+                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">12-Word Recovery</a></li>
+                      <li><a href="#risks" className="hover:text-[#F2383A] transition-colors">Risk Disclosures</a></li>
                     </ul>
                   </div>
       

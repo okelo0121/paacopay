@@ -70,7 +70,7 @@ function RecoverySheet() {
           <ul className="space-y-2 text-sm">
             <li>Write the words on paper, in order. Do not take a screenshot.</li>
             <li>Anyone with these words can take your funds. Never share them.</li>
-            <li>It takes one quick quiz and one free transaction.</li>
+            <li>It takes one quick quiz and one sponsored onchain backup transaction (no USDC needed).</li>
           </ul>
           <Button full onClick={() => setStep('words')}>
             Show my recovery phrase

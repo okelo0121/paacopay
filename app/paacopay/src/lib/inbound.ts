@@ -1,7 +1,16 @@
-import { createPublicClient, defineChain, http } from 'viem'
-import { estimateBridgeFrom, runBridgeFrom, type BridgeOutcome, type BridgeQuote, type BridgeSpeed, type BridgeToken } from './bridge'
+import { createPublicClient, defineChain, http, parseAbi, type Hex } from 'viem'
+import {
+  estimateBridgeFrom,
+  retryBridgeFrom,
+  runBridgeFrom,
+  type BridgeOutcome,
+  type BridgeQuote,
+  type BridgeSpeed,
+  type BridgeToken,
+} from './bridge'
 import type { BridgeDestination } from './chains'
 import type { InjectedProvider } from './injected'
+import { createReadOnlyProvider } from './readonly-provider'
 
 /** Funds coming into the paaco pay wallet on Arc Testnet from another network. */
 export interface InboundInput {
@@ -27,7 +36,26 @@ export function sourcePublicClient(source: BridgeDestination) {
     nativeCurrency: { name: source.nativeSymbol ?? 'Native', symbol: source.nativeSymbol ?? 'ETH', decimals: 18 },
     rpcUrls: { default: { http: [source.rpcUrl] } },
   })
-  return createPublicClient({ chain, transport: http(source.rpcUrl, { retryCount: 0 }) })
+  return createPublicClient({ chain, transport: http(source.rpcUrl, { timeout: 8_000, retryCount: 0 }) })
+}
+
+const erc20BalanceAbi = parseAbi(['function balanceOf(address owner) view returns (uint256)'])
+
+/** Reads the connected user's ERC-20 balance on the source chain when the token address is known. */
+export async function getSourceTokenBalance(
+  source: BridgeDestination,
+  token: BridgeToken,
+  ownerAddress: string,
+): Promise<bigint | undefined> {
+  const tokenAddress = token === 'USDC' ? source.usdcAddress : source.eurcAddress
+  if (!tokenAddress || !source.chainId || !source.rpcUrl) return undefined
+  const client = sourcePublicClient(source)
+  return client.readContract({
+    address: tokenAddress,
+    abi: erc20BalanceAbi,
+    functionName: 'balanceOf',
+    args: [ownerAddress as Hex],
+  })
 }
 
 const toInput = (input: InboundInput, recipient: string) => ({
@@ -38,14 +66,13 @@ const toInput = (input: InboundInput, recipient: string) => ({
   speed: input.speed,
 })
 
-/** Prices the transfer without a connected wallet; `stand-in` is any address, only used to build the read-only adapter. */
+/** Prices the transfer without a connected wallet; `standIn` is any address, only used to build the read-only adapter. */
 export async function estimateInbound(input: InboundInput, arcAddress: string, standIn: string): Promise<BridgeQuote> {
   const client = sourcePublicClient(input.source)
   const create = await adapterFactory()
-  const provider = {
-    request: async ({ method, params }: { method: string; params?: unknown }) =>
-      method === 'eth_accounts' || method === 'eth_requestAccounts' ? [standIn] : client.request({ method, params } as never),
-  }
+  const provider = createReadOnlyProvider(standIn, input.source.chainId as number, (request) =>
+    client.request(request as never),
+  )
   const adapter = await create({ provider, getPublicClient: () => client })
   return estimateBridgeFrom(adapter, input.source.id, toInput(input, arcAddress), arcAddress)
 }
@@ -60,4 +87,15 @@ export async function runInbound(
   const create = await adapterFactory()
   const adapter = await create({ provider })
   return runBridgeFrom(adapter, input.source.id, toInput(input, arcAddress), onStep)
+}
+
+/** Resumes an interrupted inbound bridge from the user's connected wallet without repeating completed steps. */
+export async function retryInbound(
+  provider: InjectedProvider,
+  previous: unknown,
+  onStep: (step: string) => void,
+): Promise<BridgeOutcome> {
+  const create = await adapterFactory()
+  const adapter = await create({ provider })
+  return retryBridgeFrom(adapter, previous, onStep)
 }

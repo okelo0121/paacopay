@@ -45,11 +45,18 @@ describe('recovery phrase', () => {
 })
 
 describe('wallet helpers', () => {
-  it('splits a WebAuthn public key into x and y, with or without the 04 prefix', () => {
+  it('converts uncompressed and compressed WebAuthn public keys into Circle decimal coordinates', () => {
     const x = 'a'.repeat(64)
     const y = 'b'.repeat(64)
-    expect(publicKeyCoordinates(`0x${x}${y}`)).toEqual({ publicKeyX: `0x${x}`, publicKeyY: `0x${y}` })
-    expect(publicKeyCoordinates(`0x04${x}${y}`)).toEqual({ publicKeyX: `0x${x}`, publicKeyY: `0x${y}` })
+    const expected = { publicKeyX: BigInt(`0x${x}`).toString(), publicKeyY: BigInt(`0x${y}`).toString() }
+    expect(publicKeyCoordinates(`0x${x}${y}`)).toEqual(expected)
+    expect(publicKeyCoordinates(`0x04${x}${y}`)).toEqual(expected)
+    // Generator point G on secp256r1 (compressed 0x03 prefix, odd Y)
+    const compressedG = '0x036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'
+    expect(publicKeyCoordinates(compressedG)).toEqual({
+      publicKeyX: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296').toString(),
+      publicKeyY: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5').toString(),
+    })
   })
 
   it('creates a short random label that differs between calls', () => {

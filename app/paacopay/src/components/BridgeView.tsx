@@ -1,4 +1,4 @@
-import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, CheckCircle2, ExternalLink, Wallet } from 'lucide-react'
 import { useState } from 'react'
@@ -13,11 +13,14 @@ import { useTokenBalance } from '@/hooks/useTokenBalance'
 import {
   BRIDGE_TOKENS,
   STEP_LABELS,
+  clearPendingBridge,
   describeBridgeError,
   estimateBridge,
   executeBridge,
   explorerTxUrl,
+  loadPendingBridge,
   retryBridge,
+  savePendingBridge,
   stepsFor,
   validateBridge,
   type BridgeOutcome,
@@ -47,25 +50,45 @@ const SPEEDS: { id: BridgeSpeed; label: string; hint: string }[] = [
 export function BridgeView({ onBack }: { onBack: () => void }) {
   const { profile, wallet, unlock, addActivity } = useSession()
   const queryClient = useQueryClient()
-  const [amount, setAmount] = useState('')
-  const [token, setToken] = useState<BridgeToken>('USDC')
-  const [destination, setDestination] = useState('Base_Sepolia')
-  const [recipient, setRecipient] = useState('')
-  const [speed, setSpeed] = useState<BridgeSpeed>('FAST')
-  const [running, setRunning] = useState(false)
-  const [doneSteps, setDoneSteps] = useState<ReadonlySet<string>>(new Set())
-  const [outcome, setOutcome] = useState<BridgeOutcome | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
   const address = profile?.address
+
+  const restored = loadPendingBridge(address, 'outbound')
+  const [amount, setAmount] = useState(restored?.amount ?? '')
+  const [token, setToken] = useState<BridgeToken>(restored?.token ?? 'USDC')
+  const [destination, setDestination] = useState(restored?.chainId ?? 'Base_Sepolia')
+  const [recipient, setRecipient] = useState(restored?.recipient ?? '')
+  const [speed, setSpeed] = useState<BridgeSpeed>(restored?.speed ?? 'FAST')
+  const [running, setRunning] = useState(false)
+  const [doneSteps, setDoneSteps] = useState<ReadonlySet<string>>(() => new Set(restored?.doneSteps ?? []))
+  const [outcome, setOutcome] = useState<BridgeOutcome | null>(() =>
+    restored
+      ? {
+          state: 'error',
+          burnTxHash: restored.burnTxHash,
+          failedStep: restored.failedStep,
+          errorMessage: restored.errorMessage,
+          raw: restored.raw,
+        }
+      : null,
+  )
+  const [error, setError] = useState<string | null>(() =>
+    restored
+      ? 'An earlier bridge transfer was interrupted. You can resume it below without sending again.'
+      : null,
+  )
+
   const usdcBalance = useUsdcBalance(address)
   const eurcBalance = useTokenBalance(address, 'EURC')
   const balance = token === 'USDC' ? usdcBalance : eurcBalance
   const debounced = useDebounced(amount)
   const destinations = useQuery({ queryKey: ['bridge-destinations'], queryFn: loadBridgeDestinations, staleTime: Infinity, retry: 0 })
-  const destinationList = destinations.data ?? FALLBACK_DESTINATIONS
+  const allDestinations = destinations.data ?? FALLBACK_DESTINATIONS
+  const eurcDestinations = allDestinations.filter((entry) => entry.eurcSupported)
+  const destinationList = token === 'EURC' && eurcDestinations.length > 0 ? eurcDestinations : allDestinations
+
   const selected = destinationList.find((entry) => entry.id === destination) ?? destinationList[0]
-  const destinationName = selected?.name ?? destination
+  const activeDestination = selected?.id ?? destination
+  const destinationName = selected?.name ?? activeDestination
   const destinationOptions: PickerOption[] = destinationList.map((entry) => ({
     id: entry.id,
     label: token,
@@ -77,9 +100,10 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
 
   let amountMessage: string | null = null
   let amountOk = false
+  let parsedAmountRaw = 0n
   if (amount) {
     try {
-      validateBridge({ amount, token, recipient: address ?? '' }, balance.raw)
+      parsedAmountRaw = validateBridge({ amount, token, recipient: address ?? '' }, balance.raw).value
       amountOk = true
     } catch (caught) {
       // A valid own address is passed above, so any error here is about the amount.
@@ -99,10 +123,11 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
     }
   }
 
+  const effectiveRecipient = recipientOk ? trimmed : (address as string)
   const quote = useQuery({
-    queryKey: ['bridge-quote', address, token, destination, speed, debounced],
+    queryKey: ['bridge-quote', address, token, activeDestination, speed, debounced, effectiveRecipient],
     queryFn: () =>
-      estimateBridge(address as string, { amount: debounced, token, destination, recipient: trimmed, speed }, recipientOk ? trimmed : (address as string)),
+      estimateBridge(address as string, { amount: debounced, token, destination: activeDestination, recipient: trimmed, speed }, effectiveRecipient),
     enabled: Boolean(address) && amountOk && debounced === amount && !amountMessage,
     retry: 0,
     staleTime: 15_000,
@@ -111,6 +136,11 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
   const q = quote.data
   const tooSmall = quoteReady && q !== undefined && Number(q.receive) <= 0
   const feeUnavailable = quoteReady && q?.feeUnavailable === true
+  const usdcRequiredSpend = (token === 'USDC' ? parsedAmountRaw : 0n) + (q?.walletUsdcFeeRaw ?? 0n)
+  const lacksGas =
+    amountOk &&
+    usdcBalance.raw !== undefined &&
+    !hasEnoughUsdcForGas(usdcBalance.raw, usdcRequiredSpend, q?.networkFee)
   const quoteProblem = quote.isError ? describeBridgeError(quote.error, token, destinationName) : undefined
   const steps = stepsFor(token)
 
@@ -120,13 +150,42 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
   const finish = (result: BridgeOutcome) => {
     setOutcome(result)
     if (result.state !== 'error') {
+      clearPendingBridge(address, 'outbound')
       if (result.burnTxHash) {
-        addActivity({ kind: 'bridge', amount, label: `Bridged ${token} to ${destinationName}`, txHash: result.burnTxHash })
+        addActivity({
+          kind: 'bridge',
+          amount,
+          token,
+          label: `Bridged ${token} to ${destinationName}`,
+          txHash: result.burnTxHash,
+        })
       }
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       void queryClient.invalidateQueries({ queryKey: ['token-balance'] })
     } else {
-      setError(`The transfer stopped at "${STEP_LABELS[result.failedStep as keyof typeof STEP_LABELS] ?? result.failedStep ?? 'a step'}". Your funds are safe. You can resume it.`)
+      if (address) {
+        savePendingBridge(address, {
+          direction: 'outbound',
+          amount,
+          token,
+          chainId: activeDestination,
+          chainName: destinationName,
+          recipient: trimmed,
+          speed,
+          burnTxHash: result.burnTxHash,
+          failedStep: result.failedStep,
+          errorMessage: result.errorMessage,
+          doneSteps: [...doneSteps],
+          raw: result.raw,
+          savedAt: Date.now(),
+        })
+      }
+      const stepLabel = STEP_LABELS[result.failedStep as keyof typeof STEP_LABELS] ?? result.failedStep ?? 'a step'
+      setError(
+        result.burnTxHash
+          ? `The transfer stopped at "${stepLabel}" after leaving Arc Testnet. Use "Resume transfer" to finish delivery without sending again.`
+          : `The transfer stopped at "${stepLabel}". No tokens left your wallet. You can resume or start over.`,
+      )
     }
   }
 
@@ -138,7 +197,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
     try {
       const signer = wallet ?? (await unlock())
       if (!signer) return
-      finish(await executeBridge(signer, { amount, token, destination, recipient: trimmed, speed }, onStep))
+      finish(await executeBridge(signer, { amount, token, destination: activeDestination, recipient: trimmed, speed }, onStep))
     } catch (caught) {
       setError(describeBridgeError(caught, token, destinationName) ?? describeWalletError(caught))
     } finally {
@@ -162,6 +221,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
   }
 
   const reset = () => {
+    clearPendingBridge(address, 'outbound')
     setOutcome(null)
     setDoneSteps(new Set())
     setAmount('')
@@ -170,6 +230,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
 
   let cta = 'Enter amount'
   if (amountMessage) cta = amountMessage
+  else if (lacksGas) cta = 'Need USDC for network fee'
   else if (amount && !trimmed) cta = `Enter ${destinationName} address`
   else if (amount && !recipientOk) cta = 'Check the address'
   else if (amountOk && quote.isFetching) cta = 'Getting quote...'
@@ -177,7 +238,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
   else if (feeUnavailable) cta = 'Fee unavailable, try again'
   else if (tooSmall) cta = 'Amount too small for fees'
   else if (quoteReady && recipientOk) cta = `Bridge ${amount} ${token}`
-  const canBridge = quoteReady && recipientOk && !tooSmall && !feeUnavailable && !amountMessage
+  const canBridge = quoteReady && recipientOk && !tooSmall && !feeUnavailable && !amountMessage && !lacksGas
 
   const inProgress = running || outcome !== null
   if (inProgress) {
@@ -195,6 +256,19 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
           </p>
         </div>
         <StepList steps={steps} done={complete ? new Set(steps) : doneSteps} current={currentStep} failed={failed} />
+        {outcome?.burnTxHash && (
+          <div className="text-center">
+            <a
+              href={explorerTxUrl(outcome.burnTxHash)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
+              style={{ color: 'var(--accent-hover)' }}
+            >
+              View burn tx on Arc explorer <ExternalLink className="size-4" aria-hidden />
+            </a>
+          </div>
+        )}
         {complete && (
           <div className="flex flex-col items-center gap-2 py-3 text-center">
             <CheckCircle2 className="size-10" style={{ color: 'var(--success)' }} aria-hidden />
@@ -202,17 +276,6 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
             <p className="text-sm text-pretty" style={{ color: 'var(--muted)' }}>
               Circle delivers the {token} to the {destinationName} address you entered. {outcome.state === 'pending' ? 'It can take a few minutes to arrive. ' : ''}The network fee was paid in USDC from your wallet.
             </p>
-            {outcome.burnTxHash && (
-              <a
-                href={explorerTxUrl(outcome.burnTxHash)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
-                style={{ color: 'var(--accent-hover)' }}
-              >
-                View on Arc explorer <ExternalLink className="size-4" aria-hidden />
-              </a>
-            )}
             <p className="text-xs" style={{ color: 'var(--subtle)' }}>
               Look up the recipient address on the {destinationName} explorer to see it arrive.
             </p>
@@ -274,7 +337,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         <div className="flex items-center gap-3">
           <BigAmount value={quoteReady && q ? trimDecimals(q.receive) : ''} label={`Estimated ${token} to receive`} readOnly />
           <TokenPicker
-            value={destinationOptions.find((option) => option.id === destination) ?? destinationOptions[0]}
+            value={destinationOptions.find((option) => option.id === activeDestination) ?? destinationOptions[0]}
             options={destinationOptions}
             onChange={(id) => setDestination(id)}
             ariaLabel="Network you receive on"
@@ -327,7 +390,14 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
           label={token === 'USDC' ? 'Forwarding fee' : 'Bridge fee'}
           value={quoteReady && q ? `${trimDecimals(q.forwarderFee)} ${token}` : '—'}
         />
-        {quoteReady && q?.walletFee && <Row label="Bridge fee (paid from your wallet)" value={`≈ ${q.walletFee} ${q.walletFeeToken ?? 'USDC'}`} />}
+        {quoteReady && q?.walletFees?.length
+          ? q.walletFees.map((wf) => (
+              <Row key={wf.token} label="Bridge fee (paid from your wallet)" value={`≈ ${wf.amount} ${wf.token}`} />
+            ))
+          : quoteReady &&
+            q?.walletFee && (
+              <Row label="Bridge fee (paid from your wallet)" value={`≈ ${q.walletFee} ${q.walletFeeToken ?? 'USDC'}`} />
+            )}
         <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
         <Row label="Arrives on" value={destinationName} />
       </section>
@@ -336,6 +406,11 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
         Only enter an address you control on {destinationName}. Bridged funds sent to a wrong address cannot be recovered, and your paaco pay
         address may not exist on other networks.
       </Banner>
+      {lacksGas && (
+        <Banner tone="error">
+          Not enough liquid USDC left in your wallet to pay Arc network and bridge fees (keep at least 0.01 USDC for gas).
+        </Banner>
+      )}
       {quote.isError && (
         <Banner tone="warn">{quoteProblem ?? 'Could not get a quote. Check the amount and try again in a moment.'}</Banner>
       )}

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
 import { Banner, Button } from '@/components/ui/primitives'
 import { isValidPhrase } from '@/lib/recovery'
+import { isValidAddress } from '@/lib/validate'
 import { useSession } from '@/state/session'
 
 /** Stacked red coins, cropped by the card edge. Decorative only. */
@@ -160,7 +161,7 @@ export function SignIn() {
           className="mt-8 w-full max-w-sm space-y-3 text-left"
           onSubmit={(event) => {
             event.preventDefault()
-            void act('recover', () => recover({ phrase, address, label }))
+            void act('recover', () => recover({ phrase, address, label: '' }))
           }}
         >
           <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
@@ -205,7 +206,7 @@ export function SignIn() {
               !configured ||
               busy ||
               !isValidPhrase(phrase) ||
-              (address.trim() !== '' && !/^0x[0-9a-fA-F]{40}$/.test(address.trim()))
+              (address.trim() !== '' && !isValidAddress(address))
             }
             className="min-h-14 text-base"
           >

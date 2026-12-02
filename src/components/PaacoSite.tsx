@@ -63,7 +63,7 @@ export default function PaacoSite() {
     ),
     2,
   )
-  const activeApy = autodepositOn ? '4.20% APY' : '0.00% APY (Autodeposit Off)'
+  const activeApy = autodepositOn ? '4.20% illustrative APY' : '0.00% APY (Liquid Wallet)'
   const principalDescription = balanceHidden ? '•••• USDC' : `${formatCurrency(heroDeposit)} USDC`
 
   const site: MainSiteState = {
@@ -73,13 +73,13 @@ export default function PaacoSite() {
     previewUsdcBalance: balanceHidden ? '••••' : formatCurrency(5000, 2),
     previewEurcBalance: balanceHidden ? '••••' : '€388.10',
     autodepositOn,
-    autodepositBadge: autodepositOn ? 'ACTIVE' : 'PAUSED',
+    autodepositBadge: autodepositOn ? 'DEPOSITED' : 'LIQUID',
     autodepositDescription: autodepositOn
-      ? 'Routing idle cash to 4.20% APY'
-      : 'Idle USDC held in base wallet (0.00% APY)',
+      ? 'Simulating Morpho vault deposit (4.20% sample APY)'
+      : 'Simulated liquid USDC in wallet (0.00% APY)',
     forecastPeriod,
     heroYieldAmount: `+${formattedEarnings}`,
-    heroYieldSubtext: `USDC in ${periodLabels[forecastPeriod]} at ${activeApy} on ${principalDescription}`,
+    heroYieldSubtext: `Illustrative USDC in ${periodLabels[forecastPeriod]} at ${activeApy} on ${principalDescription}`,
     heroSliderLabel: `${formatCurrency(heroDeposit)} USDC`,
     heroDeposit,
     countryCode,
@@ -91,8 +91,8 @@ export default function PaacoSite() {
     toggleAutodeposit: (enabled) => {
       setAutodepositOn(enabled)
       showToast(enabled
-        ? 'Autodeposit ON — idle USDC automatically earns 4.20% APY'
-        : 'Autodeposit paused — funds remain liquid in wallet')
+        ? 'Preview: simulating USDC deposited into a Morpho vault'
+        : 'Preview: simulating liquid USDC held in your wallet')
     },
     setForecastPeriod,
     setHeroDeposit,

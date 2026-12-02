@@ -1,6 +1,6 @@
 # paaco pay
 
-A testnet payment app on Arc Testnet: create a wallet with just a passkey, send USDC without paying gas, save USDC in Morpho-powered vaults, swap USDC and EURC, and bridge USDC to other testnets.
+A testnet payment app on Arc Testnet: create a wallet with a passkey, back it up with a 12-word recovery phrase, send USDC (with small network fees paid in USDC from your wallet), save USDC in Morpho-powered vaults, swap USDC and EURC, and bridge USDC/EURC across supported testnets.
 
 Built with [Arc Studio](https://studio.arc.io)
 
@@ -49,7 +49,7 @@ bun run check      # lint and typecheck
 
 1. In Circle Console (Testnet), create a Client Key and set its **Allowed Domain** to the hostname you serve the app from.
 2. Under **Modular Wallets > Passkey**, set the **Domain Name** to the same hostname.
-3. Network fees are paid by the user in USDC, so no Gas Station policy is needed. Only the recovery step that signs with the recovery phrase uses Circle's sponsorship.
+3. Network fees for transfers, Earn, swaps, and bridges are paid by the user in USDC. Both recovery backup (`registerRecoveryAddress`) and recovery execution (`executeRecovery`) use Circle Gas Station sponsorship, so keep a Gas Station policy active for Arc Testnet.
 
 ### Funding a wallet
 
@@ -57,7 +57,7 @@ Use https://faucet.circle.com to get testnet USDC (and EURC for swaps) for your 
 
 ## Recovery
 
-Create your wallet, then follow "Back up your wallet". You write down 12 words once. The app never stores them. If you lose your passkey, choose "Recover wallet" on the sign-in screen, enter your wallet address and the phrase, and create a new passkey for the same wallet. Recovery adds a new passkey but does not remove the old one, so if a device was stolen, remove its passkey separately.
+Create your wallet, then follow "Back up your wallet". You write down 12 words once. The app never stores them. If you lose your passkey, choose "Recover wallet" on the sign-in screen, enter the phrase (and optionally your wallet address), and create a new passkey for the same wallet. If a device was stolen, open **Wallet security** (shield icon on desktop, or Settings → Passkeys & security on mobile) to revoke the compromised passkey onchain.
 
 ## Limits of this prototype
 

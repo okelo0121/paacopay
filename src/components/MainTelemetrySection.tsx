@@ -8,27 +8,27 @@ export default function MainTelemetrySection() {
               <div className="max-w-3xl mb-14">
                 <div className="inline-flex items-center gap-2 text-xs font-mono-tech font-bold uppercase tracking-widest text-white/85 mb-3">
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                  Live Network Telemetry
+                  Arc Testnet Architecture (Chain 5042002)
                 </div>
                 <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase leading-[1.02]">
                   Built for speed. Verified onchain.
                 </h2>
                 <p className="text-white/85 text-lg mt-4 max-w-xl">
-                  Every transfer, FX conversion, and automated yield allocation settles deterministically on Circle Arc.
+                  Paaco Pay is a non-custodial Arc Testnet prototype powered by Circle Modular Wallets, Earn Kit, and App Kit. Balances on testnet have no real monetary value.
                 </p>
               </div>
       
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white/12 backdrop-blur-md rounded-[2.5rem] p-8 sm:p-10 border border-white/20 flex flex-col justify-between hover:bg-white/18 transition-colors">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Total USDC Saved</span>
+                    <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Smart Account Standard</span>
                     <span className="w-2.5 h-2.5 rounded-full bg-white"></span>
                   </div>
                   <div>
                     <div className="text-5xl sm:text-6xl font-black tracking-tight text-white">
-                      $<span className="count-up" data-target="14.8" data-decimals="1">14.8</span>M+
+                      ERC-4337
                     </div>
-                    <p className="text-sm text-white/80 mt-3">Earning continuous 4.20% APY inside user-owned smart accounts.</p>
+                    <p className="text-sm text-white/80 mt-3">Circle Modular Wallets (ERC-6900) with EIP-5792 atomic approve + execute batching.</p>
                   </div>
                 </div>
       
@@ -39,22 +39,22 @@ export default function MainTelemetrySection() {
                   </div>
                   <div>
                     <div className="text-5xl sm:text-6xl font-black tracking-tight text-[#F2383A]">
-                      <span className="count-up" data-target="380" data-decimals="0">380</span>ms
+                      &lt;1s
                     </div>
-                    <p className="text-sm text-[#231F20]/65 mt-3">Sub-second finality with predictable sub-penny gas paid natively in USDC.</p>
+                    <p className="text-sm text-[#231F20]/65 mt-3">Sub-second deterministic finality on Arc Testnet with predictable gas paid natively in USDC.</p>
                   </div>
                 </div>
       
                 <div className="bg-white/12 backdrop-blur-md rounded-[2.5rem] p-8 sm:p-10 border border-white/20 flex flex-col justify-between hover:bg-white/18 transition-colors">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Active Passkey Wallets</span>
-                    <span className="text-xs font-mono-tech text-white/80">0 SEED PHRASES</span>
+                    <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Account Recovery</span>
+                    <span className="text-xs font-mono-tech text-white/80">SELF-CUSTODIAL</span>
                   </div>
                   <div>
                     <div className="text-5xl sm:text-6xl font-black tracking-tight text-white">
-                      <span className="count-up" data-target="48.5" data-decimals="1">48.5</span>K+
+                      Passkey + 12w
                     </div>
-                    <p className="text-sm text-white/80 mt-3">Secured by hardware WebAuthn biometrics across iOS, Android, and desktop.</p>
+                    <p className="text-sm text-white/80 mt-3">WebAuthn P-256 biometrics for daily signing, 12-word backup for device loss, and onchain owner revocation.</p>
                   </div>
                 </div>
               </div>

@@ -13,6 +13,7 @@ const estimateSwap = vi.fn((_address: string, input: { amount: string; tokenIn: 
     rate: 1.085917,
     providerFee: { amount: '0.0002', token: 'USDC' },
     provider: 'lifi',
+    quotedAt: Date.now(),
   }),
 )
 const estimateBridge = vi.fn(() => Promise.resolve({ amount: '1', forwarderFee: '0.052835', receive: '0.947165', speed: 'FAST' }))

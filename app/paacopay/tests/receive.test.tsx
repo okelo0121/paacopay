@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { splitAddress } from '../src/lib/address-format'
 import { mapBridgeEstimate } from '../src/lib/bridge'
@@ -55,9 +54,9 @@ describe('Receive sheet', () => {
     expect(screen.getByRole('button', { name: /Copy address/ })).toBeTruthy()
   })
 
-  it('shows the other-chains flow with Arc as the asset to receive', async () => {
+  it('shows the other-chains flow with Arc as the asset to receive', () => {
     renderSheet()
-    await userEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
     expect(screen.getByText('Asset to deposit')).toBeTruthy()
     expect(screen.getByText('Select asset')).toBeTruthy()
     expect(screen.getByText('Asset to receive')).toBeTruthy()
@@ -66,10 +65,11 @@ describe('Receive sheet', () => {
 
   it('says so plainly when the browser has no wallet', async () => {
     renderSheet()
-    await userEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
-    await userEvent.click(screen.getByText('Select asset'))
-    await userEvent.click(await screen.findByText('Base Sepolia', { selector: 'span' }).then((el) => el.closest('button') as HTMLElement))
-    await userEvent.type(screen.getByLabelText(/Amount of USDC to deposit/), '1')
+    fireEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
+    fireEvent.click(screen.getByText('Select asset'))
+    const baseOption = await screen.findByText('Base Sepolia', { selector: 'span' })
+    fireEvent.click(baseOption.closest('button') as HTMLElement)
+    fireEvent.change(screen.getByLabelText(/Amount of USDC to deposit/), { target: { value: '1' } })
     expect(await screen.findByText(/No wallet found in this browser/)).toBeTruthy()
   })
 })

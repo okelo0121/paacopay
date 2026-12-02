@@ -6,7 +6,7 @@ paaco pay is a static web app. There is no server to host.
 
 1. **Keys > Client Keys**: create a client key. Under the Web platform, set **Allowed Domain** to the hostname you serve the app from (for example `pay.paaco.xyz`).
 2. **Wallets > Modular Wallets > Passkey**: set **Domain Name** to the same hostname.
-3. Network fees are paid by users in USDC, so Gas Station is not required. Only the last step of wallet recovery uses Circle's sponsorship, so keep a Gas Station policy active for Arc Testnet if you want recovery to work.
+3. Network fees for Send, Earn, Swap, and Bridge are paid by users in USDC. Both recovery backup (`registerRecoveryAddress`) and recovery execution (`executeRecovery`) use Circle Gas Station sponsorship, so keep a Gas Station policy active for Arc Testnet.
 
 ## 2. Environment variables
 

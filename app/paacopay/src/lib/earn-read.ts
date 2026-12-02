@@ -8,6 +8,7 @@ import {
   type VaultView,
   type WithdrawQuoteView,
 } from './earn-model'
+import { parseUsdcFloor } from './validate'
 
 /** The slice of Earn Kit used for reads. Lets tests inject a fake. */
 export interface EarnKitLike {
@@ -17,10 +18,16 @@ export interface EarnKitLike {
   getWithdrawalQuote(params: Record<string, unknown>): Promise<unknown>
 }
 
+export interface PositionsResult {
+  positions: PositionView[]
+  failedCount: number
+}
+
 export interface EarnReader {
   listVaults(): Promise<VaultView[]>
   getPosition(address: string, vaultAddress: string): Promise<PositionView | null>
   getPositions(address: string): Promise<PositionView[]>
+  getPositionsWithStatus(address: string): Promise<PositionsResult>
   quoteDeposit(address: string, vaultAddress: string, amount: string): Promise<DepositQuoteView>
   quoteWithdraw(address: string, vaultAddress: string, amount: string): Promise<WithdrawQuoteView>
 }
@@ -80,17 +87,35 @@ export function createEarnReader(options: EarnReaderOptions = {}): EarnReader {
       try {
         const raw = await kit.getPosition({ from: await from(address), vaultAddress })
         const position = mapPosition(raw)
-        return position && Number(position.balance) > 0 ? position : null
+        if (!position) return null
+        try {
+          return parseUsdcFloor(position.balance) > 0n ? position : null
+        } catch {
+          return null
+        }
       } catch (error) {
         if (isNoPositionError(error)) return null
         throw error
       }
     },
 
-    async getPositions(address) {
+    async getPositionsWithStatus(address) {
       const vaults = await reader.listVaults()
       const results = await Promise.allSettled(vaults.map((vault) => reader.getPosition(address, vault.address)))
-      return results.flatMap((result) => (result.status === 'fulfilled' && result.value ? [result.value] : []))
+      let failedCount = 0
+      const positions: PositionView[] = []
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          if (result.value) positions.push(result.value)
+        } else {
+          failedCount += 1
+        }
+      }
+      return { positions, failedCount }
+    },
+
+    async getPositions(address) {
+      return (await reader.getPositionsWithStatus(address)).positions
     },
 
     async quoteDeposit(address, vaultAddress, amount) {

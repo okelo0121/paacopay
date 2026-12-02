@@ -8,10 +8,10 @@ export default function MainSecuritySection() {
               <div className="max-w-3xl mb-14 reveal-up">
                 <span className="text-xs font-mono-tech font-bold uppercase tracking-widest text-white/85">Architecture &amp; Custody</span>
                 <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white mt-2 uppercase leading-[1.02]">
-                  Onchain automation without giving up ownership.
+                  Self-custodial smart accounts with explicit signing.
                 </h2>
                 <p className="text-white/85 text-lg mt-4 leading-relaxed">
-                  Your smart account enforces strict onchain policy guardrails. Automation can only move funds between your wallet and whitelisted Circle Arc yield reserves.
+                  Every transfer, vault deposit, withdrawal, swap, and bridge requires your explicit biometric passkey signature inside your Circle Modular Wallet. There is no custodial backend.
                 </p>
               </div>
       
@@ -19,25 +19,25 @@ export default function MainSecuritySection() {
                 <div className="lg:col-span-7 bg-white text-[#231F20] rounded-[2.75rem] p-8 sm:p-10 shadow-2xl shadow-red-950/20 flex flex-col justify-between reveal-up">
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <span className="text-xs font-mono-tech font-semibold uppercase tracking-wider text-[#F2383A]">Bounded Onchain Policy</span>
-                      <span className="text-xs font-mono-tech text-[#231F20]/45">VERIFIABLE ON ARC</span>
+                      <span className="text-xs font-mono-tech font-semibold uppercase tracking-wider text-[#F2383A]">Client-Side &amp; Passkey Guardrails</span>
+                      <span className="text-xs font-mono-tech text-[#231F20]/45">ARC TESTNET PROTOTYPE</span>
                     </div>
                     <h3 className="text-2xl sm:text-3xl font-bold text-[#231F20] leading-snug">
-                      "The worst our automation can ever do is pick a lower yield rate."
+                      "Nothing moves from your smart account without your passkey signature."
                     </h3>
                     <p className="text-[#231F20]/65 mt-4 leading-relaxed">
-                      Every Paaco Pay wallet is a programmable smart account governed by an explicit onchain policy. That policy lists only two permitted instructions—<code className="text-xs font-mono-tech bg-[#FFF4F4] text-[#F2383A] px-2 py-1 rounded-full font-semibold">deposit()</code> and <code className="text-xs font-mono-tech bg-[#FFF4F4] text-[#F2383A] px-2 py-1 rounded-full font-semibold">withdraw()</code>—on audited, whitelisted stablecoin reserves.
+                      Paaco Pay runs purely in your browser with no account server. Vault deposits and withdrawals use Circle Earn Kit with EIP-5792 atomic batching and client-side target/value checks, while recovery uses a 12-word backup phrase you keep offline.
                     </p>
                   </div>
       
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8 pt-6 border-t border-[#231F20]/[0.06]">
                     <div className="bg-[#FBF9F8] rounded-3xl p-4">
-                      <div className="text-xs font-mono-tech text-[#F2383A] font-bold">ALLOWED</div>
-                      <div className="text-sm font-semibold text-[#231F20] mt-1">Rebalance between whitelisted USDC vaults</div>
+                      <div className="text-xs font-mono-tech text-[#F2383A] font-bold">USER-APPROVED</div>
+                      <div className="text-sm font-semibold text-[#231F20] mt-1">One passkey prompt for batched approve + deposit/swap/bridge</div>
                     </div>
                     <div className="bg-[#FFF4F4] rounded-3xl p-4">
-                      <div className="text-xs font-mono-tech text-[#F2383A] font-bold">IMPOSSIBLE</div>
-                      <div className="text-sm font-semibold text-[#231F20] mt-1">External transfers without your biometric passkey</div>
+                      <div className="text-xs font-mono-tech text-[#F2383A] font-bold">RECOVERABLE</div>
+                      <div className="text-sm font-semibold text-[#231F20] mt-1">12-word recovery backup &amp; onchain revocation of lost passkeys</div>
                     </div>
                   </div>
                 </div>
@@ -49,27 +49,27 @@ export default function MainSecuritySection() {
                       <span className="text-xs font-mono-tech text-white/80">01</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      Your keys never leave your device's hardware enclave. We cannot freeze, lend, or move your balances without your passkey signature.
+                      Your passkey stays in your device's hardware enclave and your 12-word recovery phrase is never stored by the app.
                     </p>
                   </div>
       
                   <div className="bg-white/14 backdrop-blur-md rounded-[2.25rem] p-6 sm:p-7 border border-white/20">
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-bold text-white">Built on Circle Arc</h3>
+                      <h3 className="text-lg font-bold text-white">Built on Circle Arc Testnet</h3>
                       <span className="text-xs font-mono-tech text-white/80">02</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      Purpose-built stablecoin settlement layer with institutional reliability, deterministic finality, and native USDC gas fees.
+                      Deterministic sub-second finality and native USDC gas fees—no separate volatile gas token needed.
                     </p>
                   </div>
       
                   <div className="bg-white/14 backdrop-blur-md rounded-[2.25rem] p-6 sm:p-7 border border-white/20">
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-bold text-white">1:1 Reserved Digital Cash</h3>
+                      <h3 className="text-lg font-bold text-white">Testnet Prototype Disclosure</h3>
                       <span className="text-xs font-mono-tech text-white/80">03</span>
                     </div>
                     <p className="text-sm text-white/85 leading-relaxed">
-                      Transact in regulated, fully-backed USDC and EURC redeemable 1:1 for fiat currency worldwide.
+                      This application is an Arc Testnet prototype for evaluation only—not an audited mainnet product and not investment advice.
                     </p>
                   </div>
                 </div>

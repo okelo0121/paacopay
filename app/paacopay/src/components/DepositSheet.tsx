@@ -1,4 +1,4 @@
-import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -43,6 +43,8 @@ export function DepositSheet({ vault, onClose }: Props) {
     enabled: quoteReady && Boolean(profile),
     retry: false,
   })
+  const lacksGas = balance.raw !== undefined && parsed > 0n && !exceeds && !hasEnoughUsdcForGas(balance.raw, parsed, quote.data?.networkFee)
+  const canDeposit = Boolean(vault?.depositable) && parsed > 0n && !exceeds && !lacksGas && !balance.isLoading && Boolean(quote.data) && !quote.isFetching && !quote.isError
 
   const close = () => {
     if (pending) return
@@ -63,7 +65,7 @@ export function DepositSheet({ vault, onClose }: Props) {
       if (!signer) return
       const done = await depositToVault(signer, vault.address, amount)
       setResult(done)
-      addActivity({ kind: 'deposit', amount, label: vault.name, txHash: done.txHash })
+      addActivity({ kind: 'deposit', amount, token: 'USDC', label: vault.name, txHash: done.txHash })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       void queryClient.invalidateQueries({ queryKey: ['positions'] })
     } catch (caught) {
@@ -105,8 +107,18 @@ export function DepositSheet({ vault, onClose }: Props) {
           </div>
 
           {exceeds && <Banner tone="error">That is more USDC than you have in your wallet.</Banner>}
+          {lacksGas && (
+            <Banner tone="error">
+              Keep a little USDC (at least 0.01 USDC) in your wallet to pay network fees now and when you withdraw later.
+            </Banner>
+          )}
           {quote.isError && (
-            <Banner tone="warn">Could not load a quote right now. You can still try the deposit.</Banner>
+            <Banner tone="warn">
+              Could not load a quote right now. Deposits require a live quote to verify fees and share rate.{' '}
+              <button className="underline" onClick={() => void quote.refetch()}>
+                Retry
+              </button>
+            </Banner>
           )}
           {quote.data?.warnings.map((warning) => (
             <Banner key={warning} tone="warn">
@@ -126,9 +138,9 @@ export function DepositSheet({ vault, onClose }: Props) {
             full
             onClick={() => void submit()}
             loading={pending}
-            disabled={!vault.depositable || parsed === 0n || exceeds || balance.isLoading}
+            disabled={!canDeposit}
           >
-            {pending ? 'Depositing...' : parsed > 0n ? `Deposit ${amount} USDC` : 'Enter an amount'}
+            {pending ? 'Depositing...' : quote.isFetching ? 'Getting quote...' : parsed > 0n ? `Deposit ${amount} USDC` : 'Enter an amount'}
           </Button>
         </div>
       )}

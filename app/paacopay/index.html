@@ -14,13 +14,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     />
-    <script>
-      try {
-        var t = localStorage.getItem('paaco.theme') || 'system'
-        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-        if (dark) document.documentElement.classList.add('dark')
-      } catch (e) {}
-    </script>
+    <script src="/app/theme-init.js"></script>
   </head>
   <body>
     <!-- Built with Arc Studio — https://studio.arc.io -->

@@ -11,7 +11,7 @@ export default function MainFeaturesSection() {
                   Everything a modern money app should be.
                 </h2>
                 <p className="text-[#231F20]/65 text-lg mt-4">
-                  We removed every frustrating Web3 hurdle—seed phrases, volatile gas tokens, and fragmented chains—so your dollars move like messages.
+                  Built on Arc Testnet with passkey smart accounts, native USDC gas fees, Morpho vaults, and Circle CCTP bridging—no browser extension needed.
                 </p>
               </div>
       
@@ -28,12 +28,12 @@ export default function MainFeaturesSection() {
                     </div>
                     <h3 className="text-2xl font-bold text-[#231F20]">Passkey Smart Accounts</h3>
                     <p className="text-[#231F20]/65 mt-2.5 leading-relaxed">
-                      Your device's biometric secure enclave signs every transaction locally. Even if you lose your phone, encrypted cloud passkey sync restores access seamlessly.
+                      Your device's biometric secure enclave signs every ERC-4337 UserOperation locally. A 12-word BIP-39 recovery phrase lets you authorize a new passkey if your device is lost, and you can revoke old passkeys onchain.
                     </p>
                   </div>
                   <div className="mt-8 pt-5 border-t border-[#231F20]/[0.06] flex items-center gap-6 text-xs font-mono-tech text-[#231F20]/60">
                     <span>CURVE: P-256</span>
-                    <span>RECOVERY: ENCRYPTED SYNC</span>
+                    <span>RECOVERY: 12-WORD BACKUP</span>
                   </div>
                 </div>
       

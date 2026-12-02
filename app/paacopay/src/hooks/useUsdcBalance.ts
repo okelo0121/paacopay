@@ -35,7 +35,8 @@ export function useUsdcBalance(address: string | undefined) {
 /** Trims trailing zeros but keeps two decimals, e.g. "12.5" -> "12.50". */
 export function displayUsdc(value: string | undefined): string {
   if (value === undefined) return '0.00'
-  const [whole, fraction = ''] = value.split('.')
+  const [whole = '0', fraction = ''] = value.split('.')
   const trimmed = fraction.replace(/0+$/, '')
-  return `${Number(whole).toLocaleString('en-US')}.${trimmed.padEnd(2, '0')}`
+  const formattedWhole = /^-?\d+$/.test(whole) ? BigInt(whole).toLocaleString('en-US') : whole
+  return `${formattedWhole}.${trimmed.padEnd(2, '0')}`
 }

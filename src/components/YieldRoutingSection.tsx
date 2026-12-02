@@ -8,13 +8,13 @@ export default function YieldRoutingSection() {
               <div className="max-w-3xl mb-14">
                 <div className="inline-flex items-center gap-2 text-xs font-mono-tech font-bold uppercase tracking-widest text-white/85 mb-3">
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                  Automated Yield Routing
+                  Batched Vault Execution
                 </div>
                 <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase leading-[1.02]">
-                  Always on the optimal rate. Zero manual effort.
+                  Compare vaults. Deposit in one tap.
                 </h2>
                 <p className="text-white/85 text-lg mt-4 max-w-2xl">
-                  Lending rates shift across markets every hour. Paaco Save continuously monitors over-collateralized Circle Arc liquidity pools and routes your allocation automatically.
+                  Paaco Save surfaces live Morpho-powered USDC vaults on Arc Testnet through Circle Earn Kit and executes approve + deposit atomically in a single passkey UserOperation.
                 </p>
               </div>
       
@@ -22,51 +22,51 @@ export default function YieldRoutingSection() {
                 <div className="bg-white/12 backdrop-blur-md rounded-[2.5rem] p-8 sm:p-10 border border-white/20 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Step 01 • Sweeps</span>
+                      <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Step 01 • Quote</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-white"></span>
                     </div>
-                    <h3 className="text-2xl font-bold text-white">Idle Balance Detection</h3>
+                    <h3 className="text-2xl font-bold text-white">Live Vault Discovery</h3>
                     <p className="text-sm sm:text-base text-white/85 mt-3 leading-relaxed">
-                      The moment USDC or EURC lands in your wallet—via transfer, swap, or bridge—your smart account sweeps idle funds into yield generation without extra gas prompts.
+                      Browse active Arc Testnet USDC vaults ranked by APY, inspect expected shares, fees, and risk warnings before committing funds.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-white/20 flex items-center justify-between text-xs font-mono-tech text-white">
-                    <span>GAS COST</span>
-                    <span>SPONSORED / SUB-PENNY</span>
+                    <span>GAS TOKEN</span>
+                    <span>NATIVE USDC ON ARC</span>
                   </div>
                 </div>
       
                 <div className="bg-white text-[#231F20] rounded-[2.5rem] p-8 sm:p-10 shadow-2xl shadow-red-950/20 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <span className="text-xs font-mono-tech uppercase tracking-wider text-[#F2383A] font-bold">Step 02 • Rebalancing</span>
-                      <span className="text-xs font-mono-tech font-bold text-[#231F20]/50">24/7 MONITOR</span>
+                      <span className="text-xs font-mono-tech uppercase tracking-wider text-[#F2383A] font-bold">Step 02 • Batch</span>
+                      <span className="text-xs font-mono-tech font-bold text-[#231F20]/50">EIP-5792</span>
                     </div>
-                    <h3 className="text-2xl font-bold text-[#231F20]">Autonomous Rate Optimization</h3>
+                    <h3 className="text-2xl font-bold text-[#231F20]">Single-Prompt Atomic Deposit</h3>
                     <p className="text-sm sm:text-base text-[#231F20]/70 mt-3 leading-relaxed">
-                      Our policy-bounded router compares real-time utilization and borrow demand across whitelisted Circle Arc markets, shifting allocations whenever a higher risk-adjusted APY emerges.
+                      Our EIP-5792 smart-account shim bundles ERC-20 approval and vault deposit into one ERC-4337 UserOperation with strict target and zero-native-value checks.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-[#231F20]/[0.08] flex items-center justify-between text-xs font-mono-tech text-[#F2383A] font-bold">
-                    <span>REBALANCE LATENCY</span>
-                    <span>&lt; 400ms ON ARC</span>
+                    <span>FINALITY ON ARC</span>
+                    <span>SUB-SECOND DETERMINISTIC</span>
                   </div>
                 </div>
       
                 <div className="bg-white/12 backdrop-blur-md rounded-[2.5rem] p-8 sm:p-10 border border-white/20 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Step 03 • Spending</span>
-                      <span className="text-xs font-mono-tech text-white/80">JUST-IN-TIME</span>
+                      <span className="text-xs font-mono-tech uppercase tracking-wider text-white/80">Step 03 • Withdraw</span>
+                      <span className="text-xs font-mono-tech text-white/80">SELF-CUSTODIAL</span>
                     </div>
-                    <h3 className="text-2xl font-bold text-white">Spend Directly From Yield</h3>
+                    <h3 className="text-2xl font-bold text-white">Withdraw Back to Wallet</h3>
                     <p className="text-sm sm:text-base text-white/85 mt-3 leading-relaxed">
-                      Need to pay a friend or swap currencies? Your smart account atomically unpacks the exact amount needed from your yield reserve in the same transaction.
+                      Redeem vault positions back to your passkey smart account at any time, subject to vault liquidity and a small USDC network fee.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-white/20 flex items-center justify-between text-xs font-mono-tech text-white">
-                    <span>UNBONDING DELAY</span>
-                    <span>0 SECONDS</span>
+                    <span>CUSTODY</span>
+                    <span>100% USER-OWNED</span>
                   </div>
                 </div>
               </div>

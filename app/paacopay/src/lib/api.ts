@@ -8,7 +8,7 @@ const reader = createEarnReader()
  */
 export const api = {
   vaults: async () => ({ vaults: await reader.listVaults() }),
-  positions: async (address: string) => ({ positions: await reader.getPositions(address) }),
+  positions: async (address: string) => reader.getPositionsWithStatus(address),
   position: async (address: string, vault: string) => ({ position: await reader.getPosition(address, vault) }),
   depositQuote: async (address: string, vault: string, amount: string) => ({
     quote: await reader.quoteDeposit(address, vault, amount),

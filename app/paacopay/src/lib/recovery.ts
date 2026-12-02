@@ -1,11 +1,28 @@
-import { recoveryActions, toCircleSmartAccount, toWebAuthnCredential, WebAuthnMode, OwnerIdentifierType, modularWalletActions } from '@circle-fin/modular-wallets-core'
+import {
+  modularWalletActions,
+  OwnerIdentifierType,
+  recoveryActions,
+  toCircleSmartAccount,
+  toWebAuthnCredential,
+  WebAuthnMode,
+} from '@circle-fin/modular-wallets-core'
 import { generateMnemonic, english, mnemonicToAccount } from 'viem/accounts'
-import { createPublicClient, getAddress, isAddress, type Hex } from 'viem'
+import { createPublicClient, type Hex } from 'viem'
 import { createBundlerClient } from 'viem/account-abstraction'
 import { arcTestnet } from 'viem/chains'
 import { validateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
-import { buildWallet, passkeyConfig, publicKeyCoordinates, rememberCredentialAddress, type Wallet } from './wallet'
+import { hasEoaOwner, hasWebAuthnOwner, readAccountOwners } from './msca-owners'
+import { isValidAddress, normalizeAddress } from './validate'
+import {
+  ARC_BUNDLER_POLLING_INTERVAL_MS,
+  buildWallet,
+  getReadClient,
+  passkeyConfig,
+  rememberCredentialAddress,
+  revokeWalletOwners,
+  type Wallet,
+} from './wallet'
 
 export const QUIZ_SIZE = 3
 
@@ -63,38 +80,70 @@ function mappingClient(): MappingClient {
   return client.extend(modularWalletActions as never)
 }
 
-/** Best effort: asks Circle which wallet this recovery phrase protects, so the address need not be typed. */
+/**
+ * Best effort: asks Circle which wallet this recovery phrase protects, verifying onchain EOA
+ * ownership across candidates before trusting any offchain mapping entry.
+ */
 export async function findWalletByPhrase(phrase: string): Promise<Hex | undefined> {
   try {
     const eoa = mnemonicToAccount(normalizePhrase(phrase))
     const found = await mappingClient().getAddressMapping({
       owner: { type: OwnerIdentifierType.EOA, identifier: { address: eoa.address } },
     })
-    return found[0]?.walletAddress
+    const read = getReadClient()
+    for (const entry of found) {
+      if (!isValidAddress(entry?.walletAddress)) continue
+      const candidate = normalizeAddress(entry.walletAddress)
+      try {
+        const snapshot = await readAccountOwners(read, candidate)
+        if (!snapshot.deployed || !snapshot.verified || hasEoaOwner(snapshot, eoa.address)) {
+          return candidate
+        }
+      } catch {
+        return candidate
+      }
+    }
+    return undefined
   } catch {
     return undefined
   }
 }
 
-/** Registers the phrase's address as the wallet's recovery address with one transaction (the wallet pays the small network fee in USDC). */
-export async function registerRecovery(wallet: Wallet, phrase: string): Promise<void> {
+/**
+ * Registers the phrase's derived EOA as the wallet's recovery address with one sponsored UserOperation
+ * (`paymaster: true`), so even brand-new wallets with 0 USDC can complete backup immediately.
+ * Circle's `registerRecoveryAddress` also registers the EOA -> wallet address mapping internally.
+ */
+export async function registerRecovery(wallet: Wallet, phrase: string): Promise<Hex> {
   const recoveryAddress: Hex = mnemonicToAccount(normalizePhrase(phrase)).address
   const bundler = wallet.bundlerClient.extend(recoveryActions)
   const hash = await bundler.registerRecoveryAddress({
     account: wallet.account,
     recoveryAddress,
+    paymaster: true,
   })
   const { success } = await bundler.waitForUserOperationReceipt({ hash })
   if (!success) throw new Error('Registering the recovery phrase failed onchain. Try again.')
-  // Best effort: lets "Recover wallet" find this wallet from the phrase alone. Never blocks setup.
-  try {
-    await mappingClient().createAddressMapping({
-      walletAddress: wallet.address,
-      owners: [{ type: OwnerIdentifierType.EOA, identifier: { address: recoveryAddress } }],
-    })
-  } catch {
-    // Recovery still works by entering the wallet address.
+  return recoveryAddress
+}
+
+/**
+ * Rotates the recovery phrase by first registering the new recovery EOA (sponsored), then
+ * removing any previously registered recovery EOA(s) so an old compromised phrase cannot recover the wallet.
+ */
+export async function rotateRecovery(
+  wallet: Wallet,
+  newPhrase: string,
+  previousRecoveryAddresses: readonly Hex[],
+): Promise<Hex> {
+  const newRecoveryAddress = await registerRecovery(wallet, newPhrase)
+  const toRemove = previousRecoveryAddresses.filter(
+    (addr) => addr.toLowerCase() !== newRecoveryAddress.toLowerCase(),
+  )
+  if (toRemove.length > 0) {
+    await revokeWalletOwners(wallet, { eoaOwnersToRemove: toRemove })
   }
+  return newRecoveryAddress
 }
 
 export interface RecoverInput {
@@ -104,15 +153,18 @@ export interface RecoverInput {
   label: string
 }
 
-/** Creates a new passkey and adds it to the existing wallet using the recovery phrase. */
+/**
+ * Creates a new passkey and authorizes it on the ORIGINAL smart account using the 12-word recovery phrase.
+ * Targets `original` explicitly via `toCircleSmartAccount({ ..., address: original })`, sponsors the
+ * UserOperation via Circle Paymaster, and verifies onchain ownership before persisting local mappings.
+ */
 export async function recoverWallet({ phrase, address, label }: RecoverInput): Promise<Wallet> {
   const clean = normalizePhrase(phrase)
   if (!isValidPhrase(clean)) throw new Error('That recovery phrase is not valid. Check the 12 words and their order.')
   const typed = address?.trim()
   let original: Hex | undefined
   if (typed) {
-    if (!isAddress(typed, { strict: false })) throw new Error('That wallet address does not look valid.')
-    original = getAddress(typed)
+    original = normalizeAddress(typed)
   } else {
     // Look the wallet up BEFORE creating a new passkey, so a failed lookup never leaves a stray passkey behind.
     original = await findWalletByPhrase(clean)
@@ -123,6 +175,14 @@ export async function recoverWallet({ phrase, address, label }: RecoverInput): P
     }
   }
 
+  const recoveryEoa = mnemonicToAccount(clean)
+  const read = getReadClient()
+  // Pre-check onchain before registering a stray passkey when the wallet is deployed and readable.
+  const preSnapshot = await readAccountOwners(read, original).catch(() => null)
+  if (preSnapshot && preSnapshot.deployed && preSnapshot.verified && !hasEoaOwner(preSnapshot, recoveryEoa.address)) {
+    throw new Error('This recovery phrase is not registered on that wallet address. Check the 12 words and address.')
+  }
+
   const { passkeyTransport, modularTransport } = passkeyConfig()
   const credential = await toWebAuthnCredential({
     transport: passkeyTransport,
@@ -131,25 +191,34 @@ export async function recoverWallet({ phrase, address, label }: RecoverInput): P
   })
 
   const client = createPublicClient({ chain: arcTestnet, transport: modularTransport })
-  const owner = await toCircleSmartAccount({ client, owner: mnemonicToAccount(clean) })
-  const bundler = createBundlerClient({ chain: arcTestnet, transport: modularTransport }).extend(recoveryActions)
-  // The recovery signer is a temporary account with no funds, so this one step stays sponsored by Circle.
-  const hash = await bundler.executeRecovery({ account: owner, credential, paymaster: true })
+  // Target the ORIGINAL smart account address explicitly so `executeRecovery` submits `addOwners`
+  // to the user's actual wallet (and maps the new passkey to `original` inside the SDK).
+  const recoveryAccount = await toCircleSmartAccount({
+    client,
+    owner: recoveryEoa,
+    address: original,
+  })
+  const bundler = createBundlerClient({
+    chain: arcTestnet,
+    transport: modularTransport,
+    pollingInterval: ARC_BUNDLER_POLLING_INTERVAL_MS,
+  }).extend(recoveryActions)
+
+  // Recovery is sponsored by Circle Paymaster so recovery works even if the wallet has 0 liquid USDC.
+  const hash = await bundler.executeRecovery({
+    account: recoveryAccount,
+    credential,
+    paymaster: true,
+  })
   const { success } = await bundler.waitForUserOperationReceipt({ hash })
   if (!success) throw new Error('Recovery failed onchain. Check the phrase and the wallet address.')
 
-  rememberCredentialAddress(credential.id, original)
-  // Best effort: let Circle remember the new passkey so other devices can find the wallet. Never blocks recovery.
-  try {
-    const extended = client.extend(modularWalletActions) as unknown as {
-      createAddressMapping: (p: unknown) => Promise<unknown>
-    }
-    await extended.createAddressMapping({
-      walletAddress: original,
-      owners: [{ type: OwnerIdentifierType.WebAuthn, identifier: publicKeyCoordinates(credential.publicKey) }],
-    })
-  } catch {
-    // Local mapping above already covers this device.
+  // Verify onchain that the new passkey was actually added to `original` before trusting it locally.
+  const postSnapshot = await readAccountOwners(read, original).catch(() => null)
+  if (postSnapshot && postSnapshot.deployed && postSnapshot.verified && !hasWebAuthnOwner(postSnapshot, credential.publicKey)) {
+    throw new Error('Recovery transaction landed, but the new passkey was not confirmed on your wallet onchain.')
   }
+
+  rememberCredentialAddress(credential.id, original)
   return buildWallet(credential, original)
 }

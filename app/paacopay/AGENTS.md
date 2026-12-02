@@ -11,7 +11,7 @@ Testnet payment app on Arc Testnet. Passkey-only wallet (Circle Modular Wallets,
 ## Tech Stack
 
 - React 18, Vite, TypeScript, Tailwind, framer-motion, react-query. wagmi/ConnectKit are installed but unused.
-- Wallet: Circle Modular Wallets (passkey smart account, ERC-4337, `paymaster: true`).
+- Wallet: Circle Modular Wallets (passkey smart account, ERC-4337 EntryPoint v0.7; user-paid USDC gas for Send/Earn/Swap/Bridge, `paymaster: true` for recovery setup & execution).
 - Kits: Earn Kit (vaults), App Kit (swap, bridge), all keyless in the browser. No API key is used anywhere.
 - No backend. Earn reads, RPC reads and kit calls run in the browser. Only the wallet address, name, activity and recovery status live in localStorage.
 

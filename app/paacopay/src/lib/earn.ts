@@ -1,6 +1,8 @@
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { createWalletAdapter } from './adapters'
-import { ARC_TESTNET_ID, type Wallet } from './wallet'
+import type { CallPolicy } from './eip5792-shim'
+import { normalizeAddress } from './validate'
+import { ARC_TESTNET_ID, usdcAddress, type Wallet } from './wallet'
 
 export interface EarnTxResult {
   txHash: string
@@ -10,27 +12,38 @@ export interface EarnTxResult {
 
 /**
  * Executes Earn deposits and withdrawals with Earn Kit in the browser.
- * No API key is used here: the SDK refuses keys in a browser, and Earn works
- * without one. Quotes and positions come from the backend, which holds the key.
+ * No API key is used here: the SDK refuses keys in a browser, and Earn works without one.
  *
  * Earn Kit batches [approve, execute] when the adapter reports atomic support.
- * Our EIP-5792 provider reports it and turns the batch into one
- * user operation (one passkey prompt).
+ * Our EIP-5792 provider enforces a strict call policy (zero native value, only USDC + the
+ * requested vault address) and turns the batch into one user operation (one passkey prompt).
  */
-async function createExecutor(wallet: Wallet) {
-  const [{ EarnKit, EarnChain }, adapter] = await Promise.all([import('@circle-fin/earn-kit'), createWalletAdapter(wallet)])
+async function createExecutor(wallet: Wallet, callPolicy: CallPolicy) {
+  const [{ EarnKit, EarnChain }, adapter] = await Promise.all([
+    import('@circle-fin/earn-kit'),
+    createWalletAdapter(wallet, callPolicy),
+  ])
   return { kit: new EarnKit(), from: { adapter, chain: EarnChain.Arc_Testnet } }
 }
 
 export async function depositToVault(wallet: Wallet, vaultAddress: string, amount: string): Promise<EarnTxResult> {
-  const { kit, from } = await createExecutor(wallet)
-  const result = await kit.deposit({ from, vaultAddress, amount })
+  const vault = normalizeAddress(vaultAddress)
+  const { kit, from } = await createExecutor(wallet, {
+    maxValue: 0n,
+    allowedTargets: [usdcAddress(), vault],
+  })
+  const result = await kit.deposit({ from, vaultAddress: vault, amount })
   if (!('txHash' in result) || !result.txHash) throw new Error('Deposit was submitted but no transaction hash was returned.')
   return { txHash: result.txHash, explorerUrl: buildTxExplorerUrl(ARC_TESTNET_ID, result.txHash), amount: result.amount }
 }
 
 export async function withdrawFromVault(wallet: Wallet, vaultAddress: string, amount: string): Promise<EarnTxResult> {
-  const { kit, from } = await createExecutor(wallet)
-  const result = await kit.withdraw({ from, vaultAddress, amount })
+  const vault = normalizeAddress(vaultAddress)
+  const { kit, from } = await createExecutor(wallet, {
+    maxValue: 0n,
+    allowedTargets: [usdcAddress(), vault],
+  })
+  const result = await kit.withdraw({ from, vaultAddress: vault, amount })
+  if (!result || !result.txHash) throw new Error('Withdrawal was submitted but no transaction hash was returned.')
   return { txHash: result.txHash, explorerUrl: buildTxExplorerUrl(ARC_TESTNET_ID, result.txHash), amount: result.amount }
 }

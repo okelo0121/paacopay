@@ -3,7 +3,7 @@ import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Banner, AmountInput, Button, Row, Sheet } from '@/components/ui/primitives'
 import { displayUsdc } from '@/hooks/useUsdcBalance'
-import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { describeWalletError, estimateSendFee, explorerTxUrl, sendUsdc } from '@/lib/wallet'
 import { useSession } from '@/state/session'
 import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
@@ -66,6 +66,9 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       if (balanceRaw !== undefined && value > balanceRaw) {
         throw new ValidationError('That is more USDC than you have in your wallet.')
       }
+      if (balanceRaw !== undefined && !hasEnoughUsdcForGas(balanceRaw, value)) {
+        throw new ValidationError('Keep a little USDC (at least 0.01 USDC) in your wallet to pay the network fee.')
+      }
       setError(null)
       setStep('review')
     } catch (caught) {
@@ -86,7 +89,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       const result = await sendUsdc(signer, recipient, amount)
       setTxHash(result.txHash)
       setFeePaid(result.feeUsdc)
-      addActivity({ kind: 'send', amount, label: `Sent to ${recipient.slice(0, 6)}...${recipient.slice(-4)}`, txHash: result.txHash })
+      addActivity({ kind: 'send', amount, token: 'USDC', label: `Sent to ${recipient.slice(0, 6)}...${recipient.slice(-4)}`, txHash: result.txHash })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       setStep('done')
     } catch (caught) {
@@ -95,7 +98,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
     }
   }
 
-  const recipientShort = to.trim() ? `${to.trim().slice(0, 8)}...${to.trim().slice(-6)}` : ''
+  const recipientFull = recipientForFee ?? to.trim()
 
   return (
     <Sheet open={open} onClose={close} title="Send USDC">
@@ -131,7 +134,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       {(step === 'review' || step === 'pending') && (
         <div className="space-y-4">
           <div className="glass-inner rounded-2xl p-4">
-            <Row label="To" value={<span className="mono text-xs">{recipientShort}</span>} />
+            <Row label="To" value={<span className="mono break-all text-xs">{recipientFull}</span>} />
             <Row label="Amount" value={`${amount} USDC`} strong />
             <Row label="Network" value="Arc Testnet" />
             <Row

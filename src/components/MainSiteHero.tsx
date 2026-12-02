@@ -16,7 +16,7 @@ export default function MainSiteHero({ site }: Props) {
                 <div className="lg:col-span-6 space-y-7 text-center lg:text-left reveal-up">
                   <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-[#F2383A]/20 text-[12px] font-mono-tech font-semibold text-[#231F20] shadow-sm">
                     <span className="w-2 h-2 rounded-full bg-[#F2383A] animate-pulse"></span>
-                    CIRCLE ARC • 4.20% APY
+                    ARC TESTNET PROTOTYPE • CIRCLE MODULAR WALLETS
                   </div>
       
                   <h1 className="text-5xl sm:text-6xl xl:text-[66px] font-black tracking-tight text-[#231F20] leading-[0.98] uppercase">
@@ -24,33 +24,11 @@ export default function MainSiteHero({ site }: Props) {
                   </h1>
       
                   <p className="text-lg sm:text-xl text-[#231F20]/70 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                    Put idle dollars to work automatically. Send and save USDC globally with a single biometric passkey—zero seed phrases, zero lockups, sub-second finality.
+                    Send, save in Morpho vaults, swap USDC &amp; EURC, and bridge across testnets with a biometric passkey smart account—backed by a 12-word recovery phrase and sub-second Arc Testnet finality.
                   </p>
       
                   
                   <div className="max-w-md mx-auto lg:mx-0 space-y-3 pt-1">
-                    <div className="flex items-center bg-white border border-[#231F20]/10 rounded-full p-1.5 shadow-lg shadow-[#F2383A]/[0.06] focus-within:border-[#F2383A] focus-within:ring-4 focus-within:ring-[#F2383A]/10 transition-all">
-                      <div className="relative flex items-center pl-3.5 pr-2 border-r border-[#231F20]/10">
-                        <select id="country-code" value={site.countryCode} onChange={(event) => site.setCountryCode(event.currentTarget.value)} aria-label="Country code" className="appearance-none bg-transparent text-sm font-semibold text-[#231F20] pr-5 py-2 focus:outline-none cursor-pointer">
-                          <option value="+254">🇰🇪 +254</option>
-                          <option value="+1">🇺🇸 +1</option>
-                          <option value="+44">🇬🇧 +44</option>
-                          <option value="+234">🇳🇬 +234</option>
-                          <option value="+49">🇩🇪 +49</option>
-                        </select>
-                        <svg className="w-3.5 h-3.5 text-[#231F20]/50 absolute right-1.5 pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-                      <input
-                        id="hero-phone-input"
-                        type="tel"
-                        value={site.heroPhone}
-                        onChange={(event) => site.setHeroPhone(event.currentTarget.value)}
-                        placeholder="Phone number, e.g. 415 555 0100" className="w-full px-3.5 py-2.5 text-sm sm:text-base text-[#231F20] placeholder-[#231F20]/35 bg-transparent focus:outline-none"
-                      />
-                    </div>
-      
                     <a href={PAACO_APP_URL} className="w-full flex items-center justify-center gap-2.5 bg-[#F2383A] hover:bg-[#DC2626] text-white font-semibold text-base py-4 px-6 rounded-full shadow-xl shadow-[#F2383A]/25 transition-all active:scale-[0.99]"
                     >
                       <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -58,7 +36,9 @@ export default function MainSiteHero({ site }: Props) {
                       </svg>
                       Start with Passkey
                     </a>
-      
+                    <p className="text-xs text-[#231F20]/55 text-center lg:text-left">
+                      No email or phone number required. Create a WebAuthn passkey smart account directly in your browser on Arc Testnet.
+                    </p>
                   </div>
                 </div>
       
@@ -73,14 +53,14 @@ export default function MainSiteHero({ site }: Props) {
                           <div className="flex items-center justify-between mb-5">
                             <img src="/paaco.png" alt="Paaco" className="w-8 h-8 shrink-0 object-contain" />
                             <span className="text-[11px] font-mono-tech font-semibold text-[#231F20]/60 bg-white px-2.5 py-1 rounded-full border border-[#231F20]/[0.08]">
-                              0x9e04...03c8
+                              PREVIEW • ARC TESTNET
                             </span>
                           </div>
       
                           <div className="mb-5">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-medium text-[#231F20]/55">Total balance</span>
-                              <span className="text-[11px] font-semibold text-[#F2383A]">+4.20% APY</span>
+                              <span className="text-xs font-medium text-[#231F20]/55">Sample balance</span>
+                              <span className="text-[11px] font-semibold text-[#F2383A]">Sample 4.20% APY</span>
                             </div>
                             <div className="flex items-center gap-2.5 mt-1">
                               <span id="preview-total-balance" className="text-3xl font-extrabold tracking-tight text-[#231F20]">{site.previewTotalBalance}</span>
@@ -104,7 +84,7 @@ export default function MainSiteHero({ site }: Props) {
                           <div className="bg-white rounded-3xl p-3.5 border border-[#231F20]/[0.06] mb-4 flex items-center justify-between">
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-[#231F20]">Autodeposit</span>
+                                <span className="text-xs font-bold text-[#231F20]">Vault Preview</span>
                                 <span id="autodeposit-badge" className={`text-[10px] font-mono-tech font-semibold ${site.autodepositOn ? 'text-[#F2383A]' : 'text-[#231F20]/45'}`}>{site.autodepositBadge}</span>
                               </div>
                               <p id="autodeposit-desc" className="text-[11px] text-[#231F20]/55 mt-0.5">{site.autodepositDescription}</p>

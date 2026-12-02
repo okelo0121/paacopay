@@ -1,6 +1,6 @@
 import { Coins, Plus } from 'lucide-react'
 import { formatApy, type PositionView, type VaultView } from '@/lib/earn-model'
-import { parseUsdc } from '@/onchain-money'
+import { parseUsdcFloor } from '@/lib/validate'
 import { splitUsd } from '@/lib/money-format'
 
 interface VaultCardProps {
@@ -12,7 +12,7 @@ interface VaultCardProps {
 
 function raw(value: string): bigint {
   try {
-    return parseUsdc(value)
+    return parseUsdcFloor(value)
   } catch {
     return 0n
   }

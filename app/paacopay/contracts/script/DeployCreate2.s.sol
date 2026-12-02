@@ -31,9 +31,9 @@ contract DeployCreate2 is Script {
         uint256 deployValue = vm.envOr("DEPLOY_VALUE", uint256(0));
 
         bytes32 bytecodeHash = keccak256(creationCode);
-        address predicted = vm.computeCreate2Address(salt, bytecodeHash, factory);
 
         vm.startBroadcast();
+        address predicted = Create2Factory(factory).computeAddress(msg.sender, salt, bytecodeHash);
         deployedAddress = Create2Factory(factory).deploy{value: deployValue}(salt, creationCode);
         vm.stopBroadcast();
 

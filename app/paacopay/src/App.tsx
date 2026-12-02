@@ -6,6 +6,7 @@ import { Earn } from '@/components/Earn'
 import { Assets } from '@/components/Home'
 import { ReceiveSheet } from '@/components/ReceiveSheet'
 import { RecoverySetup } from '@/components/RecoverySetup'
+import { SecuritySheet } from '@/components/SecuritySheet'
 import { SendSheet } from '@/components/SendSheet'
 import { SwapView } from '@/components/SwapView'
 import { SignIn } from '@/components/SignIn'
@@ -31,6 +32,7 @@ function Shell() {
   const [hidden, setHidden] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
+  const [securityOpen, setSecurityOpen] = useState(false)
   const [depositVault, setDepositVault] = useState<VaultView | null>(null)
   const [withdrawPosition, setWithdrawPosition] = useState<PositionView | null>(null)
 
@@ -62,6 +64,7 @@ function Shell() {
       <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
       <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
       <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
+      <SecuritySheet open={securityOpen} onClose={() => setSecurityOpen(false)} />
       <RecoverySetup />
     </>
   )
@@ -103,6 +106,7 @@ function Shell() {
           onReceive={openReceive}
           onDeposit={setDepositVault}
           onWithdraw={setWithdrawPosition}
+          onOpenSecurity={() => setSecurityOpen(true)}
           banners={
             <div className="space-y-3">
               {!wallet && (
@@ -150,6 +154,7 @@ function Shell() {
           onToggleHidden={() => setHidden((current) => !current)}
           onSend={openSend}
           onReceive={openReceive}
+          onSecurity={() => setSecurityOpen(true)}
         />
       </aside>
 
@@ -232,6 +237,7 @@ function Shell() {
           <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
           <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
           <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
+          <SecuritySheet open={securityOpen} onClose={() => setSecurityOpen(false)} />
           <RecoverySetup />
         </>
       )}

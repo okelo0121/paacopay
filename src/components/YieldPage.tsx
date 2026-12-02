@@ -126,8 +126,8 @@ export default function YieldPage() {
     toggleHeroAutodeposit: (enabled) => {
       setHeroAutodeposit(enabled)
       showToast(enabled
-        ? 'Autodeposit ON — continuous compounding active'
-        : 'Autodeposit paused — yield accrual stopped')
+        ? 'Illustrative yield simulation ON'
+        : 'Illustrative yield simulation paused — liquid balance shown')
     },
     setAllocationRegime: (regime) => {
       setAllocationRegime(regime)

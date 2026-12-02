@@ -21,6 +21,7 @@ export interface MobileAppProps
   bestApy: number | undefined
   onDeposit: (vault: VaultView) => void
   onWithdraw: (position: PositionView) => void
+  onOpenSecurity?: () => void
 }
 
 function Page({ title, onBack, right, apy, children }: { title: string; onBack: () => void; right?: ReactNode; apy?: number; children: ReactNode }) {
@@ -128,7 +129,7 @@ export function MobileApp(props: MobileAppProps) {
         <BottomBar screen={screen} onChange={(next) => setScreen(next)} />
       )}
 
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} onOpenSecurity={props.onOpenSecurity} />
       <StatsSheet open={statsOpen} onClose={() => setStatsOpen(false)} onDeposit={props.onDeposit} onWithdraw={props.onWithdraw} />
       <Sheet open={helpOpen} onClose={() => setHelpOpen(false)} title="About saving">
         <div className="space-y-3 text-sm text-pretty" style={{ color: 'var(--muted)' }}>

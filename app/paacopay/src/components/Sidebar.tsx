@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronsUpDown, CircleDollarSign, Clock, Coins, Copy, Eye, EyeOff, LogOut, Waypoints, Zap } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronsUpDown, CircleDollarSign, Clock, Coins, Copy, Eye, EyeOff, LogOut, Shield, Waypoints, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
@@ -102,9 +102,10 @@ interface SidebarProps {
   onToggleHidden: () => void
   onSend: () => void
   onReceive: () => void
+  onSecurity?: () => void
 }
 
-export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, onToggleHidden, onSend, onReceive }: SidebarProps) {
+export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, onToggleHidden, onSend, onReceive, onSecurity }: SidebarProps) {
   const { profile, signOut } = useSession()
   const [copied, setCopied] = useState(false)
 
@@ -237,6 +238,11 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             <button onClick={() => void copy()} aria-label="Copy address" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
               {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             </button>
+            {onSecurity && (
+              <button onClick={onSecurity} aria-label="Wallet security" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
+                <Shield className="size-4" aria-hidden />
+              </button>
+            )}
             <button onClick={() => void signOut()} aria-label="Sign out" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
               <LogOut className="size-4" aria-hidden />
             </button>

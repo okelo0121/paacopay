@@ -1,16 +1,17 @@
-import { maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpDown, CheckCircle2, ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Banner, Row } from '@/components/ui/primitives'
 import { CtaButton, ScreenHeader } from '@/components/ui/ScreenParts'
 import { BigAmount } from '@/components/ui/BigAmount'
 import { TokenPicker, type PickerOption } from '@/components/ui/TokenPicker'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useTokenBalance } from '@/hooks/useTokenBalance'
-import { displayUsdc } from '@/hooks/useUsdcBalance'
+import { displayUsdc, useUsdcBalance } from '@/hooks/useUsdcBalance'
 import {
   SLIPPAGE_BPS,
+  SWAP_QUOTE_MAX_AGE_MS,
   SWAP_TOKENS,
   describeSwapError,
   estimateSwap,
@@ -41,15 +42,18 @@ export function SwapView({ onBack }: { onBack: () => void }) {
   const [outcome, setOutcome] = useState<SwapOutcome | null>(null)
 
   const address = profile?.address
+  const usdcBalance = useUsdcBalance(address)
   const balanceIn = useTokenBalance(address, tokenIn)
   const balanceOut = useTokenBalance(address, tokenOut)
   const debounced = useDebounced(amount)
+  const [now, setNow] = useState(() => Date.now())
 
   let validationMessage: string | null = null
   let validAmount = false
+  let parsedInRaw = 0n
   if (amount) {
     try {
-      validateSwap({ tokenIn, tokenOut, amount }, balanceIn.raw)
+      parsedInRaw = validateSwap({ tokenIn, tokenOut, amount }, balanceIn.raw)
       validAmount = true
     } catch (caught) {
       validationMessage = caught instanceof ValidationError ? caught.message : 'Enter a valid amount.'
@@ -61,10 +65,21 @@ export function SwapView({ onBack }: { onBack: () => void }) {
     queryFn: () => estimateSwap(address as string, { tokenIn, tokenOut, amount: debounced }),
     enabled: Boolean(address) && validAmount && debounced === amount,
     retry: 0,
-    staleTime: 15_000,
+    staleTime: SWAP_QUOTE_MAX_AGE_MS,
+    refetchInterval: (q) => (q.state.status === 'error' ? false : SWAP_QUOTE_MAX_AGE_MS),
   })
-  const quoteReady = validAmount && debounced === amount && quote.data !== undefined && !quote.isFetching
+  const q = quote.data
+  const quoteExpired = typeof q?.quotedAt === 'number' && now - q.quotedAt > SWAP_QUOTE_MAX_AGE_MS + 5_000
+  const usdcSpendRaw = tokenIn === 'USDC' ? parsedInRaw : 0n
+  const lacksGas = validAmount && usdcBalance.raw !== undefined && !hasEnoughUsdcForGas(usdcBalance.raw, usdcSpendRaw, q?.networkFee)
+  const quoteReady = validAmount && debounced === amount && q !== undefined && !quote.isFetching && !quoteExpired && !lacksGas
   const quoteError = quote.isError ? (describeSwapError(quote.error) ?? 'Could not get a quote. Try again in a moment.') : null
+
+  useEffect(() => {
+    if (!q) return
+    const timer = setInterval(() => setNow(Date.now()), 5_000)
+    return () => clearInterval(timer)
+  }, [q])
 
   const flip = () => {
     setTokenIn(tokenOut)
@@ -88,9 +103,9 @@ export function SwapView({ onBack }: { onBack: () => void }) {
     try {
       const signer = wallet ?? (await unlock())
       if (!signer) return
-      const result = await executeSwap(signer, { tokenIn, tokenOut, amount })
+      const result = await executeSwap(signer, { tokenIn, tokenOut, amount }, q?.minOut)
       setOutcome(result)
-      addActivity({ kind: 'swap', amount, label: `Swapped ${tokenIn} to ${tokenOut}`, txHash: result.txHash })
+      addActivity({ kind: 'swap', amount, token: tokenIn, label: `Swapped ${tokenIn} to ${tokenOut}`, txHash: result.txHash })
       void queryClient.invalidateQueries({ queryKey: ['token-balance'] })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
     } catch (caught) {
@@ -109,10 +124,10 @@ export function SwapView({ onBack }: { onBack: () => void }) {
   let cta = 'Enter amount'
   if (pending) cta = 'Swapping...'
   else if (validationMessage) cta = validationMessage
+  else if (lacksGas) cta = 'Need USDC for network fee'
   else if (validAmount && quote.isFetching) cta = 'Getting quote...'
+  else if (quoteExpired) cta = 'Refreshing quote...'
   else if (quoteReady) cta = `Swap ${amount} ${tokenIn}`
-
-  const q = quote.data
 
   if (outcome) {
     return (
@@ -205,6 +220,19 @@ export function SwapView({ onBack }: { onBack: () => void }) {
         <Row label="Network fee" value={networkFeeLabel(quoteReady ? q?.networkFee : undefined)} />
       </section>
 
+      {lacksGas && (
+        <Banner tone="error">
+          Not enough liquid USDC left to pay the Arc network fee (keep at least 0.01 USDC in your wallet).
+        </Banner>
+      )}
+      {quoteExpired && (
+        <Banner tone="warn">
+          This quote expired.{' '}
+          <button className="underline" onClick={() => void quote.refetch()}>
+            Refresh quote
+          </button>
+        </Banner>
+      )}
       {quoteError && <Banner tone="warn">{quoteError}</Banner>}
       {error && <Banner tone="error">{error}</Banner>}
       <p className="text-xs text-pretty" style={{ color: 'var(--muted)' }}>

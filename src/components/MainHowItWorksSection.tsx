@@ -9,9 +9,9 @@ export default function MainHowItWorksSection() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full reveal-up">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
                 <div className="max-w-2xl">
-                  <span className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#F2383A]">3-Step Activation</span>
+                  <span className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#F2383A]">3-Step Testnet Flow</span>
                   <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#231F20] mt-2 uppercase leading-[1.02]">
-                    From phone number to earning in seconds.
+                    From passkey to saving in seconds.
                   </h2>
                 </div>
                 <a href={PAACO_APP_URL} className="self-start md:self-auto inline-flex items-center gap-2 text-sm font-bold text-white bg-[#F2383A] hover:bg-[#DC2626] px-7 py-3.5 rounded-full transition-all shadow-lg shadow-[#F2383A]/20">
@@ -27,9 +27,9 @@ export default function MainHowItWorksSection() {
                       <span className="w-12 h-12 rounded-full bg-[#F2383A] text-white font-mono-tech font-bold text-base flex items-center justify-center shadow-md shadow-[#F2383A]/25">01</span>
                       <span className="text-xs font-mono-tech text-[#231F20]/45">WEBAUTHN P-256</span>
                     </div>
-                    <h3 className="text-2xl font-bold text-[#231F20]">Verify with Face or Touch ID</h3>
+                    <h3 className="text-2xl font-bold text-[#231F20]">Create &amp; Back Up With Passkey</h3>
                     <p className="text-sm sm:text-base text-[#231F20]/65 mt-3 leading-relaxed">
-                      Enter your mobile number and create a hardware-secured smart account with a single biometric tap. No browser extensions or 12-word seed phrases.
+                      Create a Circle Modular Wallet with Face ID, Touch ID, or Windows Hello—no browser extension required—then save a 12-word recovery phrase on paper in case you lose your device.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-[#231F20]/[0.06] flex items-center justify-between text-xs font-mono-tech text-[#F2383A] font-semibold">
@@ -42,11 +42,11 @@ export default function MainHowItWorksSection() {
                   <div>
                     <div className="flex items-center justify-between mb-8">
                       <span className="w-12 h-12 rounded-full bg-[#FFF4F4] text-[#F2383A] border border-[#F2383A]/25 font-mono-tech font-bold text-base flex items-center justify-center">02</span>
-                      <span className="text-xs font-mono-tech text-[#231F20]/45">POLICY ROUTER</span>
+                      <span className="text-xs font-mono-tech text-[#231F20]/45">CIRCLE EARN KIT</span>
                     </div>
-                    <h3 className="text-2xl font-bold text-[#231F20]">Flip Autodeposit ON</h3>
+                    <h3 className="text-2xl font-bold text-[#231F20]">Deposit Into Morpho Vaults</h3>
                     <p className="text-sm sm:text-base text-[#231F20]/65 mt-3 leading-relaxed">
-                      Add USDC or EURC and toggle Autodeposit. Your smart account automatically allocates idle balances into audited, whitelisted yield reserves.
+                      Browse live Arc Testnet USDC vaults via Circle Earn Kit and submit approve + deposit in a single batched passkey UserOperation.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-[#231F20]/[0.06] flex items-center justify-between text-xs font-mono-tech text-[#F2383A] font-semibold">
@@ -61,9 +61,9 @@ export default function MainHowItWorksSection() {
                       <span className="w-12 h-12 rounded-full bg-[#FFF4F4] text-[#F2383A] border border-[#F2383A]/25 font-mono-tech font-bold text-base flex items-center justify-center">03</span>
                       <span className="text-xs font-mono-tech text-[#231F20]/45">INSTANT LIQUIDITY</span>
                     </div>
-                    <h3 className="text-2xl font-bold text-[#231F20]">Earn 4.20% &amp; Spend Anytime</h3>
+                    <h3 className="text-2xl font-bold text-[#231F20]">Send, Swap &amp; Bridge Anytime</h3>
                     <p className="text-sm sm:text-base text-[#231F20]/65 mt-3 leading-relaxed">
-                      Your balance compounds continuously without lockups. Send USDC globally, swap to EURC, or withdraw to any wallet in under a second.
+                      Withdraw back to your smart account subject to vault liquidity, send USDC on Arc Testnet, swap USDC/EURC, or bridge over Circle CCTP.
                     </p>
                   </div>
                   <div className="mt-8 pt-4 border-t border-[#231F20]/[0.06] flex items-center justify-between text-xs font-mono-tech text-[#F2383A] font-semibold">

@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { isRecoveryMarkedDone, markRecoveryDone, recoverWallet } from '@/lib/recovery'
+import { isValidAddress, normalizeAddress } from '@/lib/validate'
 import {
   describeWalletError,
   isWalletConfigured,
@@ -21,6 +22,8 @@ export interface ActivityItem {
   id: string
   kind: 'send' | 'deposit' | 'withdraw' | 'swap' | 'bridge'
   amount: string
+  /** Token symbol for the amount (defaults to USDC for older stored entries). */
+  token?: string
   label: string
   txHash: string
   at: number
@@ -93,26 +96,31 @@ function profileFor(address: string, fallbackLabel = 'My wallet'): Profile {
   return { address, label: read(labelKey(address)) ?? fallbackLabel }
 }
 
+function readInitialProfile(): Profile | null {
+  const last = read(LAST_WALLET_KEY)
+  if (last && isValidAddress(last)) {
+    return profileFor(normalizeAddress(last))
+  }
+  if (last) {
+    try {
+      localStorage.removeItem(LAST_WALLET_KEY)
+    } catch {
+      // Ignore storage cleanup errors.
+    }
+  }
+  return null
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<SessionStatus>('loading')
-  const [profile, setProfile] = useState<Profile | null>(null)
+  // Restore the last wallet address so balances show before the passkey is tapped. No secrets are stored.
+  const [profile, setProfile] = useState<Profile | null>(readInitialProfile)
+  const [status, setStatus] = useState<SessionStatus>(() => (readInitialProfile() ? 'locked' : 'signedOut'))
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activityVersion, setActivityVersion] = useState(0)
   const [recoveryVersion, setRecoveryVersion] = useState(0)
   const [recoverySetupOpen, setRecoverySetupOpen] = useState(false)
-
-  // Restore the last wallet address so balances show before the passkey is tapped. No secrets are stored.
-  useEffect(() => {
-    const last = read(LAST_WALLET_KEY)
-    if (last) {
-      setProfile(profileFor(last))
-      setStatus('locked')
-    } else {
-      setStatus('signedOut')
-    }
-  }, [])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- activityVersion is a refresh signal for localStorage
   const activity = useMemo(() => readActivity(profile?.address), [profile?.address, activityVersion])
@@ -214,7 +222,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (item: Omit<ActivityItem, 'id' | 'at'>) => {
       if (!profile) return
       const current = readActivity(profile.address)
-      const next = [{ ...item, id: `${item.txHash}-${current.length}`, at: Date.now() }, ...current].slice(0, 25)
+      const uid =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${item.txHash}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`
+      const next = [{ ...item, id: uid, at: Date.now() }, ...current].slice(0, 25)
       store(activityKey(profile.address), JSON.stringify(next))
       setActivityVersion((version) => version + 1)
     },

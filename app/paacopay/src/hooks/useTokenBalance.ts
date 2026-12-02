@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { parseAbi, type Hex } from 'viem'
 import { formatUsdc } from '@/onchain-money'
+import { isValidAddress, normalizeAddress } from '@/lib/validate'
 import { getReadClient, usdcAddress } from '@/lib/wallet'
 import type { SwapToken } from '@/lib/swap'
 
@@ -11,7 +12,9 @@ const ARC_TESTNET_EURC: Hex = '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a'
 
 function tokenAddress(token: SwapToken): Hex {
   if (token === 'USDC') return usdcAddress()
-  return ((import.meta.env.VITE_ARC_TESTNET_EURC_ADDRESS as string | undefined) || ARC_TESTNET_EURC) as Hex
+  const override = import.meta.env.VITE_ARC_TESTNET_EURC_ADDRESS as string | undefined
+  if (override && isValidAddress(override)) return normalizeAddress(override)
+  return ARC_TESTNET_EURC
 }
 
 /** ERC-20 balance of a 6-decimal stablecoin (USDC or EURC) on Arc Testnet. */

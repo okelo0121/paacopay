@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { Droplets, ExternalLink, LifeBuoy, LogOut } from 'lucide-react'
+import { Droplets, ExternalLink, LifeBuoy, LogOut, Shield } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { FAUCET_URL } from '@/components/Sidebar'
 import { Sheet } from '@/components/ui/primitives'
@@ -30,7 +30,15 @@ function RowLink({ icon, children, href, onClick }: { icon: ReactNode; children:
   )
 }
 
-export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SettingsSheet({
+  open,
+  onClose,
+  onOpenSecurity,
+}: {
+  open: boolean
+  onClose: () => void
+  onOpenSecurity?: () => void
+}) {
   const { profile, recoveryPending, setRecoverySetupOpen, signOut } = useSession()
   const { choice, setChoice } = useTheme()
   if (!profile) return null
@@ -73,6 +81,17 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           >
             {recoveryPending ? 'Back up your wallet (recovery phrase)' : 'Recovery phrase: set up'}
           </RowLink>
+          {onOpenSecurity && (
+            <RowLink
+              icon={<Shield className="size-5" aria-hidden />}
+              onClick={() => {
+                onClose()
+                onOpenSecurity()
+              }}
+            >
+              Passkeys &amp; security
+            </RowLink>
+          )}
           <RowLink icon={<Droplets className="size-5" aria-hidden />} href={FAUCET_URL}>
             Get test USDC
           </RowLink>

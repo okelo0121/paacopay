@@ -21,7 +21,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">
-          {TITLES[item.kind]} <span className="tabular-nums">{item.amount}</span> USDC
+          {TITLES[item.kind]} <span className="tabular-nums">{item.amount}</span> {item.token ?? 'USDC'}
         </p>
         <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
           {item.label} · {new Date(item.at).toLocaleString()}
