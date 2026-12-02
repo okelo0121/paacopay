@@ -1,6 +1,7 @@
-import { Fingerprint, KeyRound, LifeBuoy, Loader2, ShieldCheck } from 'lucide-react'
+import { ChevronDown, Fingerprint, KeyRound, LifeBuoy, Loader2, ShieldCheck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
+import { RecoveryPhraseInput } from '@/components/RecoveryPhraseInput'
 import { Banner, Button } from '@/components/ui/primitives'
 import { isValidPhrase } from '@/lib/recovery'
 import { isValidAddress } from '@/lib/validate'
@@ -64,9 +65,14 @@ export function SignIn() {
   const { register, signIn, recover, busy, error, configured, clearError } = useSession()
   const [mode, setMode] = useState<'start' | 'recover'>('start')
   const [label, setLabel] = useState('')
-  const [phrase, setPhrase] = useState('')
+  const [words, setWords] = useState<string[]>(() => Array.from({ length: 12 }, () => ''))
   const [address, setAddress] = useState('')
+  const [showAddress, setShowAddress] = useState(false)
   const [pending, setPending] = useState<Action | null>(null)
+
+  const phrase = words.map((w) => w.trim().toLowerCase()).join(' ')
+  const addressTrimmed = address.trim()
+  const invalidAddress = addressTrimmed !== '' && !isValidAddress(addressTrimmed)
 
   /** Runs one action and shows the spinner only on the button that started it. */
   const act = async (action: Action, run: () => Promise<void>) => {
@@ -158,65 +164,77 @@ export function SignIn() {
         </form>
       ) : (
         <form
-          className="mt-8 w-full max-w-sm space-y-3 text-left"
+          className="mt-7 w-full max-w-md space-y-4 text-left"
           onSubmit={(event) => {
             event.preventDefault()
             void act('recover', () => recover({ phrase, address, label: '' }))
           }}
         >
           <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
-            Enter your 12-word recovery phrase. You will create a new passkey for the same wallet. We find your wallet from the phrase when we can.
+            Enter your 12-word recovery phrase in order, or paste all 12 words into Word 1. We&apos;ll create a new
+            passkey for the same wallet.
           </p>
-          <label className="block">
-            <span className="sr-only">Wallet address</span>
-            <input
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Wallet address (optional, 0x…)"
-              value={address}
-              onChange={(event) => {
-                setAddress(event.target.value)
-                if (error) clearError()
-              }}
-              className={`${inputClass} mono text-sm`}
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">Recovery phrase</span>
-            <textarea
-              rows={3}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="12-word recovery phrase"
-              value={phrase}
-              onChange={(event) => {
-                setPhrase(event.target.value)
-                if (error) clearError()
-              }}
-              className="w-full rounded-3xl bg-field px-5 py-3 text-base outline-none placeholder:text-subtle"
-            />
-          </label>
+
+          <RecoveryPhraseInput
+            words={words}
+            disabled={busy}
+            onChange={(next) => {
+              setWords(next)
+              if (error) clearError()
+            }}
+          />
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowAddress((open) => !open)}
+              className="flex w-full items-center justify-between rounded-2xl px-2 py-1.5 text-xs font-semibold transition-colors hover:bg-surface"
+              style={{ color: 'var(--muted)' }}
+            >
+              <span>Specify wallet address manually (optional)</span>
+              <ChevronDown
+                className={`size-4 transition-transform ${showAddress ? 'rotate-180' : ''}`}
+                aria-hidden
+              />
+            </button>
+            {showAddress && (
+              <label className="block space-y-1">
+                <span className="sr-only">Wallet address</span>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="0x…"
+                  value={address}
+                  onChange={(event) => {
+                    setAddress(event.target.value)
+                    if (error) clearError()
+                  }}
+                  className={`${inputClass} mono text-sm`}
+                />
+                {invalidAddress && (
+                  <p className="px-2 text-xs font-medium" style={{ color: 'var(--danger)' }}>
+                    Enter a valid 0x wallet address (with matching checksum if mixed-case).
+                  </p>
+                )}
+              </label>
+            )}
+          </div>
+
           <Button
             type="submit"
             full
             loading={pending === 'recover'}
-            disabled={
-              !configured ||
-              busy ||
-              !isValidPhrase(phrase) ||
-              (address.trim() !== '' && !isValidAddress(address))
-            }
+            disabled={!configured || busy || !isValidPhrase(phrase) || invalidAddress}
             className="min-h-14 text-base"
           >
-            Recover wallet
+            {pending === 'recover' ? 'Recovering wallet...' : 'Recover wallet'}
           </Button>
           <button
             type="button"
             disabled={busy}
             onClick={() => switchMode('start')}
-            className="mx-auto flex min-h-11 items-center text-sm font-semibold underline"
+            className="mx-auto flex min-h-10 items-center text-sm font-semibold underline"
             style={{ color: 'var(--ink-2)' }}
           >
             Back

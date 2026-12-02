@@ -31,8 +31,27 @@ export function generateRecoveryPhrase(): string {
   return generateMnemonic(english, 128)
 }
 
+const WORDLIST_SET = new Set<string>(wordlist)
+
 export function normalizePhrase(input: string): string {
   return input.trim().toLowerCase().split(/\s+/).join(' ')
+}
+
+export function isValidBip39Word(word: string): boolean {
+  const clean = word.trim().toLowerCase()
+  return clean.length > 0 && WORDLIST_SET.has(clean)
+}
+
+/** Extracts up to `maxWords` lowercase words from pasted text, stripping optional list numbers (e.g. "1. abandon"). */
+export function parsePastedWords(input: string, maxWords = 12): string[] {
+  return input
+    .toLowerCase()
+    .replace(/\b\d+\s*[.):-]\s*/g, ' ')
+    .replace(/[^a-z\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, maxWords)
 }
 
 export function isValidPhrase(input: string): boolean {

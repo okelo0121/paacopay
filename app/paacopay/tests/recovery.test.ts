@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { english, generateMnemonic } from 'viem/accounts'
 import {
   generateRecoveryPhrase,
+  isValidBip39Word,
   isValidPhrase,
   normalizePhrase,
+  parsePastedWords,
   pickQuizPositions,
   quizPasses,
 } from '../src/lib/recovery'
@@ -41,6 +43,13 @@ describe('recovery phrase', () => {
     expect(quizPasses(phrase, [0, 3, 11], ['abandon', ' ABOUT ', 'accident'])).toBe(true)
     expect(quizPasses(phrase, [0, 3, 11], ['abandon', 'able', 'accident'])).toBe(false)
     expect(quizPasses(phrase, [0, 3, 11], ['abandon', 'about'])).toBe(false)
+  })
+
+  it('validates individual BIP-39 words and parses numbered pasted lists', () => {
+    expect(isValidBip39Word('abandon')).toBe(true)
+    expect(isValidBip39Word('  ABOUT ')).toBe(true)
+    expect(isValidBip39Word('notabip39word')).toBe(false)
+    expect(parsePastedWords('1. Abandon\n2) ability, 3: able')).toEqual(['abandon', 'ability', 'able'])
   })
 })
 
