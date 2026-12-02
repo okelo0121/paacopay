@@ -18,10 +18,16 @@ export default function SiteFooter({
   const homeAnchor = (anchor: string) => (isYield ? `/${anchor}` : anchor)
 
   return (
-    <footer className="relative overflow-hidden bg-[#231F20] text-[#FBF9F8] rounded-t-[3.5rem] pt-12 sm:pt-16">
+    <footer className="relative overflow-hidden bg-gradient-to-b from-white via-[#FBF9F8] to-[#FFF4F4] text-[#231F20] border-t border-[#F2383A]/15 rounded-t-[3.5rem] pt-12 sm:pt-16">
+      {/* Subtle soft red ambient glow at the bottom edge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-[radial-gradient(ellipse_at_bottom,rgba(242,56,58,0.10),transparent_70%)]"
+      />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Signature Coral CTA Card */}
-        <div className="relative overflow-hidden rounded-[2.75rem] sm:rounded-[3rem] coral-chevron-bg p-8 sm:p-12 lg:p-14 mb-16 shadow-2xl shadow-[#F2383A]/25">
+        {/* Signature Coral Red CTA Card */}
+        <div className="relative overflow-hidden rounded-[2.75rem] sm:rounded-[3rem] coral-chevron-bg p-8 sm:p-12 lg:p-14 mb-16 shadow-2xl shadow-[#F2383A]/20">
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="max-w-xl">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.04]">
@@ -52,7 +58,7 @@ export default function SiteFooter({
               </a>
               <a
                 href={isYield ? '#simulator' : '/yield'}
-                className="inline-flex items-center justify-center gap-2 bg-[#231F20]/20 hover:bg-[#231F20]/30 text-white border border-white/30 font-semibold text-sm sm:text-base px-6 py-4 rounded-full transition-all"
+                className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/35 font-semibold text-sm sm:text-base px-6 py-4 rounded-full transition-all"
               >
                 {isYield ? 'Open Yield Calculator' : 'Explore Yield'}
               </a>
@@ -60,8 +66,8 @@ export default function SiteFooter({
           </div>
         </div>
 
-        {/* Main Footer Grid: Brand + 3 Focused Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-white/10">
+        {/* Main Footer Grid: Brand + 3 Clean Columns */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-[#F2383A]/12">
           <div className="lg:col-span-5 space-y-5">
             <a
               href="/"
@@ -71,23 +77,23 @@ export default function SiteFooter({
               <img src="/paaco.png" alt="Paaco Pay" className="w-24 h-24 shrink-0 object-contain" />
             </a>
 
-            <p className="text-sm text-[#FBF9F8]/70 leading-relaxed max-w-sm">
+            <p className="text-sm text-[#231F20]/70 leading-relaxed max-w-sm">
               Self-custodial stablecoin savings, swaps, and cross-chain transfers on Circle Arc—secured by your device passkey.
             </p>
 
             <div className="pt-1">
-              <div className="inline-flex items-center gap-2 bg-white/[0.06] border border-white/10 rounded-full px-3.5 py-2">
-                <span className="text-xs text-[#FBF9F8]/55 font-medium">Display currency:</span>
+              <div className="inline-flex items-center gap-2 bg-white border border-[#F2383A]/20 rounded-full px-4 py-2 shadow-2xs">
+                <span className="text-xs text-[#231F20]/55 font-medium">Display currency:</span>
                 <select
                   id="footer-currency-select"
                   value={currencyCode}
                   onChange={(event) => changeDisplayCurrency(event.currentTarget.value)}
                   aria-label="Display currency"
-                  className="text-xs font-bold text-[#FBF9F8] bg-transparent focus:outline-none cursor-pointer"
+                  className="text-xs font-bold text-[#F2383A] bg-transparent focus:outline-none cursor-pointer"
                 >
-                  <option value="USD" className="bg-[#231F20] text-[#FBF9F8]">USD ($)</option>
-                  <option value="EUR" className="bg-[#231F20] text-[#FBF9F8]">EUR (€)</option>
-                  <option value="KES" className="bg-[#231F20] text-[#FBF9F8]">KES (KSh)</option>
+                  <option value="USD" className="bg-white text-[#231F20]">USD ($)</option>
+                  <option value="EUR" className="bg-white text-[#231F20]">EUR (€)</option>
+                  <option value="KES" className="bg-white text-[#231F20]">KES (KSh)</option>
                 </select>
               </div>
             </div>
@@ -98,29 +104,29 @@ export default function SiteFooter({
               <h4 className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#F2383A]">
                 Product
               </h4>
-              <ul className="space-y-3 text-sm text-[#FBF9F8]/70">
+              <ul className="space-y-3 text-sm text-[#231F20]/75">
                 <li>
-                  <a href={PAACO_APP_URL} className="hover:text-white transition-colors">
+                  <a href={PAACO_APP_URL} className="hover:text-[#F2383A] transition-colors">
                     Launch App
                   </a>
                 </li>
                 <li>
-                  <a href="/yield" className="hover:text-white transition-colors">
+                  <a href="/yield" className="hover:text-[#F2383A] transition-colors">
                     Yield Simulator
                   </a>
                 </li>
                 <li>
-                  <a href={homeAnchor('#how-it-works')} className="hover:text-white transition-colors">
+                  <a href={homeAnchor('#how-it-works')} className="hover:text-[#F2383A] transition-colors">
                     How It Works
                   </a>
                 </li>
                 <li>
-                  <a href={homeAnchor('#features')} className="hover:text-white transition-colors">
+                  <a href={homeAnchor('#features')} className="hover:text-[#F2383A] transition-colors">
                     Capabilities
                   </a>
                 </li>
                 <li>
-                  <a href="#faq" className="hover:text-white transition-colors">
+                  <a href="#faq" className="hover:text-[#F2383A] transition-colors">
                     FAQ
                   </a>
                 </li>
@@ -131,14 +137,14 @@ export default function SiteFooter({
               <h4 className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#F2383A]">
                 Network
               </h4>
-              <ul className="space-y-3 text-sm text-[#FBF9F8]/70">
+              <ul className="space-y-3 text-sm text-[#231F20]/75">
                 <li>
-                  <a href={isYield ? '#risks' : '#security'} className="hover:text-white transition-colors">
+                  <a href={isYield ? '#risks' : '#security'} className="hover:text-[#F2383A] transition-colors">
                     Passkey Security
                   </a>
                 </li>
                 <li>
-                  <a href={isYield ? '#routing' : '#security'} className="hover:text-white transition-colors">
+                  <a href={isYield ? '#routing' : '#security'} className="hover:text-[#F2383A] transition-colors">
                     {isYield ? 'EarnKit Routing' : '12-Word Recovery'}
                   </a>
                 </li>
@@ -147,7 +153,7 @@ export default function SiteFooter({
                     href="https://testnet.arcscan.app"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-[#F2383A] transition-colors"
                   >
                     Arc Testnet Explorer
                   </a>
@@ -157,7 +163,7 @@ export default function SiteFooter({
                     href="https://faucet.circle.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-[#F2383A] transition-colors"
                   >
                     Circle Testnet Faucet
                   </a>
@@ -169,13 +175,13 @@ export default function SiteFooter({
               <h4 className="text-xs font-mono-tech font-bold uppercase tracking-widest text-[#F2383A]">
                 Legal
               </h4>
-              <ul className="space-y-3 text-sm text-[#FBF9F8]/70">
+              <ul className="space-y-3 text-sm text-[#231F20]/75">
                 <li>
                   <button
                     onClick={() =>
                       showToast('Terms of Service: Self-custodial smart account interface for Circle Arc.')
                     }
-                    className="hover:text-white transition-colors text-left"
+                    className="hover:text-[#F2383A] transition-colors text-left"
                   >
                     Terms of Service
                   </button>
@@ -185,7 +191,7 @@ export default function SiteFooter({
                     onClick={() =>
                       showToast('Privacy Policy: Zero tracking or custody of private keys or biometric data.')
                     }
-                    className="hover:text-white transition-colors text-left"
+                    className="hover:text-[#F2383A] transition-colors text-left"
                   >
                     Privacy Policy
                   </button>
@@ -195,7 +201,7 @@ export default function SiteFooter({
                     onClick={() =>
                       showToast('Risk Disclosures: Variable DeFi yields; Arc Testnet balances carry no real value.')
                     }
-                    className="hover:text-white transition-colors text-left"
+                    className="hover:text-[#F2383A] transition-colors text-left"
                   >
                     Risk Disclosures
                   </button>
@@ -207,22 +213,22 @@ export default function SiteFooter({
 
         {/* Bottom Copyright & Testnet Disclosure */}
         <div className="pt-8 pb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <p className="text-xs font-medium text-[#FBF9F8]/65">
+          <p className="text-xs font-medium text-[#231F20]/65">
             © 2026 Paaco Pay. Self-custodial smart wallet interface built on Circle Arc.
           </p>
-          <p className="text-[11px] text-[#FBF9F8]/45 max-w-xl sm:text-right leading-relaxed">
+          <p className="text-[11px] text-[#231F20]/50 max-w-xl sm:text-right leading-relaxed">
             Arc Testnet prototype balances carry no real-world monetary value. APY figures are illustrative estimates and not guaranteed.
           </p>
         </div>
       </div>
 
-      {/* Signature Edge-to-Edge Brand Wordmark */}
+      {/* Signature Edge-to-Edge Red-Tinted Brand Wordmark */}
       <div
         aria-hidden="true"
-        className="w-full overflow-hidden select-none pointer-events-none pt-2 sm:pt-4"
+        className="w-full overflow-hidden select-none pointer-events-none pt-2 sm:pt-4 relative z-10"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="block font-black uppercase tracking-[-0.045em] leading-[0.82] whitespace-nowrap text-[14.5vw] sm:text-[13.5vw] xl:text-[11.2rem] bg-gradient-to-b from-[#FBF9F8]/[0.13] via-[#FBF9F8]/[0.06] to-[#F2383A]/[0.10] bg-clip-text text-transparent -mb-3 sm:-mb-6 lg:-mb-9">
+          <span className="block font-black uppercase tracking-[-0.045em] leading-[0.82] whitespace-nowrap text-[14.5vw] sm:text-[13.5vw] xl:text-[11.2rem] bg-gradient-to-b from-[#F2383A]/[0.18] via-[#F2383A]/[0.09] to-[#F2383A]/[0.02] bg-clip-text text-transparent -mb-3 sm:-mb-6 lg:-mb-9">
             PAACO PAY
           </span>
         </div>
