@@ -1,5 +1,23 @@
 import { clsx } from 'clsx'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronsUpDown, CircleDollarSign, Clock, Coins, Copy, Eye, EyeOff, LogOut, Shield, Waypoints, Zap } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Check,
+  ChevronsUpDown,
+  CircleDollarSign,
+  Clock,
+  Coins,
+  Copy,
+  Eye,
+  EyeOff,
+  LogOut,
+  Moon,
+  Shield,
+  Sun,
+  Waypoints,
+  Zap,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
@@ -7,6 +25,7 @@ import { formatApy } from '@/lib/earn-model'
 import { splitUsd } from '@/lib/money-format'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { useSession } from '@/state/session'
+import { useTheme } from '@/state/theme'
 
 export type View = 'save' | 'assets' | 'activity' | 'swap' | 'bridge'
 
@@ -25,7 +44,10 @@ export function Money({ raw, hidden, className }: { raw: bigint | undefined; hid
 
 export function ChipApy({ apy }: { apy: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-[#1a8a3a]">
+    <span
+      className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+      style={{ background: 'rgba(242, 56, 58, 0.12)', color: 'var(--red)' }}
+    >
       <Zap className="size-3" aria-hidden />
       {formatApy(apy)} APY
     </span>
@@ -35,6 +57,7 @@ export function ChipApy({ apy }: { apy: number }) {
 function NavItem({
   active,
   tile,
+  iconClassName,
   icon,
   title,
   chip,
@@ -43,6 +66,7 @@ function NavItem({
 }: {
   active: boolean
   tile: string
+  iconClassName?: string
   icon: ReactNode
   title: string
   chip?: ReactNode
@@ -54,11 +78,14 @@ function NavItem({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={clsx(
-        'flex w-full min-h-16 items-center gap-3 rounded-2xl p-2.5 text-left transition-colors',
-        active ? 'bg-ink/[0.07]' : 'hover:bg-ink/[0.04]',
+        'flex w-full min-h-16 items-center gap-3 rounded-2xl p-2.5 text-left transition-all',
+        active ? 'bg-card shadow-xs ring-1 ring-ink/[0.06]' : 'hover:bg-ink/[0.04]',
       )}
     >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: tile }}>
+      <span
+        className={clsx('flex size-12 shrink-0 items-center justify-center rounded-2xl', iconClassName ?? 'text-white')}
+        style={{ background: tile }}
+      >
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -72,8 +99,23 @@ function NavItem({
   )
 }
 
-export function ActionButton({ label, onClick, href, children }: { label: string; onClick?: () => void; href?: string; children: ReactNode }) {
-  const circle = 'flex size-14 items-center justify-center rounded-full bg-field transition-colors hover:bg-ink/10'
+export function ActionButton({
+  label,
+  active,
+  onClick,
+  href,
+  children,
+}: {
+  label: string
+  active?: boolean
+  onClick?: () => void
+  href?: string
+  children: ReactNode
+}) {
+  const circle = clsx(
+    'flex size-14 items-center justify-center rounded-full transition-all active:scale-[0.97]',
+    active ? 'bg-ink text-onaccent shadow-sm' : 'bg-field text-ink hover:bg-ink/10',
+  )
   return (
     <div className="flex flex-col items-center gap-1.5">
       {href ? (
@@ -81,11 +123,20 @@ export function ActionButton({ label, onClick, href, children }: { label: string
           {children}
         </a>
       ) : (
-        <button onClick={onClick} aria-label={label} className={circle}>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={label}
+          aria-pressed={active || undefined}
+          className={circle}
+        >
           {children}
         </button>
       )}
-      <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
+      <span
+        className={clsx('text-xs', active ? 'font-bold text-ink' : 'font-medium')}
+        style={active ? undefined : { color: 'var(--muted)' }}
+      >
         {label}
       </span>
     </div>
@@ -105,8 +156,20 @@ interface SidebarProps {
   onSecurity?: () => void
 }
 
-export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, onToggleHidden, onSend, onReceive, onSecurity }: SidebarProps) {
+export function Sidebar({
+  view,
+  onView,
+  walletRaw,
+  savingsRaw,
+  bestApy,
+  hidden,
+  onToggleHidden,
+  onSend,
+  onReceive,
+  onSecurity,
+}: SidebarProps) {
   const { profile, signOut } = useSession()
+  const { resolved, setChoice } = useTheme()
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -120,29 +183,44 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
     }
   }
 
+  const toggleTheme = () => setChoice(resolved === 'dark' ? 'light' : 'dark')
+
   const apyChip = bestApy !== undefined && bestApy > 0 ? <ChipApy apy={bestApy} /> : undefined
   const total = (walletRaw ?? 0n) + savingsRaw
   const short = profile ? `${profile.address.slice(0, 6)}…${profile.address.slice(-4)}` : ''
 
   return (
     <div className="flex h-full flex-col gap-5">
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between gap-2">
         <a href={PAACO_LANDING_PAGE_URL} aria-label="Paaco home" className="inline-flex">
           <Logo />
         </a>
-        {profile && (
+        <div className="flex items-center gap-1.5">
           <button
-            aria-pressed={view === 'activity'}
-            onClick={() => onView('activity')}
-            aria-label="Activity"
-            className={clsx(
-              'flex size-9 items-center justify-center rounded-full transition-colors',
-              view === 'activity' ? 'bg-ink text-onaccent' : 'bg-field text-subtle hover:bg-ink/10',
-            )}
+            type="button"
+            onClick={toggleTheme}
+            aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="flex size-9 items-center justify-center rounded-full bg-field text-subtle transition-colors hover:bg-ink/10 hover:text-ink"
           >
-            <Clock className="size-4" aria-hidden />
+            {resolved === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
           </button>
-        )}
+          {profile && (
+            <button
+              type="button"
+              aria-pressed={view === 'activity'}
+              onClick={() => onView('activity')}
+              aria-label="Activity"
+              title="Recent activity"
+              className={clsx(
+                'flex size-9 items-center justify-center rounded-full transition-colors',
+                view === 'activity' ? 'bg-ink text-onaccent' : 'bg-field text-subtle hover:bg-ink/10 hover:text-ink',
+              )}
+            >
+              <Clock className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
       </header>
 
       {profile && (
@@ -153,9 +231,11 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
           <div className="mt-1 flex items-center gap-3">
             <Money raw={total} hidden={hidden} className="display text-5xl font-bold" />
             <button
+              type="button"
               onClick={onToggleHidden}
               aria-label={hidden ? 'Show balances' : 'Hide balances'}
-              className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5"
+              title={hidden ? 'Show balances' : 'Hide balances'}
+              className="flex size-9 items-center justify-center rounded-full text-subtle transition-colors hover:bg-ink/5 hover:text-ink"
             >
               {hidden ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
             </button>
@@ -167,17 +247,17 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
             <ActionButton label="Receive" onClick={onReceive}>
               <ArrowDownToLine className="size-5" aria-hidden />
             </ActionButton>
-            <ActionButton label="Swap" onClick={() => onView('swap')}>
+            <ActionButton label="Swap" active={view === 'swap'} onClick={() => onView('swap')}>
               <ArrowLeftRight className="size-5" aria-hidden />
             </ActionButton>
-            <ActionButton label="Bridge" onClick={() => onView('bridge')}>
+            <ActionButton label="Bridge" active={view === 'bridge'} onClick={() => onView('bridge')}>
               <Waypoints className="size-5" aria-hidden />
             </ActionButton>
           </div>
         </section>
       )}
 
-      <nav className="space-y-1" aria-label="Sections">
+      <nav className="space-y-1.5" aria-label="Sections">
         <NavItem
           active={view === 'save'}
           tile="var(--red)"
@@ -190,7 +270,8 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
         {profile && (
           <NavItem
             active={view === 'assets'}
-            tile="#0b0b0b"
+            tile="var(--ink)"
+            iconClassName="text-onaccent"
             icon={<CircleDollarSign className="size-6" aria-hidden />}
             title="Assets"
             amount={<Money raw={walletRaw} hidden={hidden} />}
@@ -228,22 +309,43 @@ export function Sidebar({ view, onView, walletRaw, savingsRaw, bestApy, hidden, 
 
       <div className="mt-auto">
         {profile ? (
-          <div className="flex items-center gap-3 rounded-2xl p-1">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: 'var(--red)' }}>
-              <span className="display text-lg font-bold">p</span>
+          <div className="flex items-center gap-2 rounded-2xl bg-card/80 p-2 shadow-2xs ring-1 ring-ink/[0.05]">
+            <span
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white"
+              style={{ background: 'var(--red)' }}
+            >
+              <span className="display text-base font-bold">p</span>
             </span>
-            <span className="mono min-w-0 flex-1 truncate text-sm font-medium" title={profile.address}>
+            <span className="mono min-w-0 flex-1 truncate text-xs font-semibold" title={profile.address}>
               {short}
             </span>
-            <button onClick={() => void copy()} aria-label="Copy address" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
-              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+            <button
+              type="button"
+              onClick={() => void copy()}
+              aria-label="Copy address"
+              title={copied ? 'Copied!' : 'Copy wallet address'}
+              className="flex size-8 items-center justify-center rounded-full text-subtle transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            >
+              {copied ? <Check className="size-4" style={{ color: 'var(--success)' }} aria-hidden /> : <Copy className="size-4" aria-hidden />}
             </button>
             {onSecurity && (
-              <button onClick={onSecurity} aria-label="Wallet security" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
+              <button
+                type="button"
+                onClick={onSecurity}
+                aria-label="Wallet security"
+                title="Wallet security & recovery"
+                className="flex size-8 items-center justify-center rounded-full text-subtle transition-colors hover:bg-ink/[0.06] hover:text-ink"
+              >
                 <Shield className="size-4" aria-hidden />
               </button>
             )}
-            <button onClick={() => void signOut()} aria-label="Sign out" className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-ink/5">
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              aria-label="Sign out"
+              title="Lock / sign out"
+              className="flex size-8 items-center justify-center rounded-full text-subtle transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            >
               <LogOut className="size-4" aria-hidden />
             </button>
           </div>

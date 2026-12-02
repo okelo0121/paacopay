@@ -158,53 +158,58 @@ export function SwapView({ onBack }: { onBack: () => void }) {
     <div className="space-y-5">
       <ScreenHeader title="Swap" onBack={onBack} />
 
-      <section aria-label="You swap" className="space-y-1">
-        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
-          You swap
-        </p>
-        <div className="flex items-center gap-3">
-          <BigAmount value={amount} onChange={setAmount} label={`Amount of ${tokenIn} to swap`} />
-          <TokenPicker value={TOKEN_OPTIONS[tokenIn]} options={OPTIONS} onChange={pickIn} ariaLabel="Token to swap" />
-        </div>
-        <div className="flex justify-end">
+      <div className="space-y-2">
+        <section aria-label="You swap" className="rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
+              You swap
+            </p>
+            <button
+              type="button"
+              disabled={balanceIn.formatted === undefined}
+              onClick={() => balanceIn.raw !== undefined && setAmount(trimDecimals(tokenIn === 'USDC' ? maxSpendableUsdc(balanceIn.raw) : (balanceIn.formatted ?? '0')))}
+              className="text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40"
+              style={{ color: 'var(--red)' }}
+            >
+              MAX <span style={{ color: 'var(--muted)' }}>{balanceIn.formatted === undefined ? '0' : displayUsdc(balanceIn.formatted)}</span>
+            </button>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <BigAmount value={amount} onChange={setAmount} label={`Amount of ${tokenIn} to swap`} />
+            <TokenPicker value={TOKEN_OPTIONS[tokenIn]} options={OPTIONS} onChange={pickIn} ariaLabel="Token to swap" />
+          </div>
+        </section>
+
+        <div className="relative z-10 -my-4 flex justify-center">
           <button
-            disabled={balanceIn.formatted === undefined}
-            onClick={() => balanceIn.raw !== undefined && setAmount(trimDecimals(tokenIn === 'USDC' ? maxSpendableUsdc(balanceIn.raw) : (balanceIn.formatted ?? '0')))}
-            className="min-h-9 text-sm font-semibold disabled:opacity-40"
+            type="button"
+            onClick={flip}
+            aria-label="Flip tokens"
+            className="flex size-10 items-center justify-center rounded-full bg-card text-ink shadow-sm ring-4 ring-card transition-all hover:bg-field active:scale-95"
           >
-            MAX <span style={{ color: 'var(--subtle)' }}>{balanceIn.formatted === undefined ? '0' : displayUsdc(balanceIn.formatted)}</span>
+            <ArrowUpDown className="size-4" aria-hidden />
           </button>
         </div>
-      </section>
 
-      <div className="relative flex items-center">
-        <div className="h-px flex-1 bg-ink/10" />
-        <button
-          onClick={flip}
-          aria-label="Flip tokens"
-          className="mx-3 flex size-11 items-center justify-center rounded-full bg-field hover:bg-field"
-        >
-          <ArrowUpDown className="size-4" aria-hidden />
-        </button>
-        <div className="h-px flex-1 bg-ink/10" />
+        <section aria-label="You receive" className="rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
+              You receive
+            </p>
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              Balance: {balanceOut.formatted === undefined ? '0' : displayUsdc(balanceOut.formatted)}
+            </p>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <BigAmount
+              value={quoteReady && q ? trimDecimals(q.estimatedOut) : ''}
+              label={`Estimated ${tokenOut} to receive`}
+              readOnly
+            />
+            <TokenPicker value={TOKEN_OPTIONS[tokenOut]} options={OPTIONS} onChange={pickOut} ariaLabel="Token to receive" />
+          </div>
+        </section>
       </div>
-
-      <section aria-label="You receive" className="space-y-1">
-        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
-          You receive
-        </p>
-        <div className="flex items-center gap-3">
-          <BigAmount
-            value={quoteReady && q ? trimDecimals(q.estimatedOut) : ''}
-            label={`Estimated ${tokenOut} to receive`}
-            readOnly
-          />
-          <TokenPicker value={TOKEN_OPTIONS[tokenOut]} options={OPTIONS} onChange={pickOut} ariaLabel="Token to receive" />
-        </div>
-        <p className="text-right text-sm" style={{ color: 'var(--subtle)' }}>
-          Balance: {balanceOut.formatted === undefined ? '0' : displayUsdc(balanceOut.formatted)}
-        </p>
-      </section>
 
       <section className="rounded-2xl bg-surface p-4" aria-label="Swap details">
         <Row

@@ -2,19 +2,39 @@ import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fe
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { AmountInput, Banner, Button, Row, Sheet, Skeleton } from '@/components/ui/primitives'
+import { AmountInput, Banner, Button, Row, Sheet, Skeleton, type AmountPreset } from '@/components/ui/primitives'
 import { useDebounced } from '@/hooks/useDebounced'
-import { displayUsdc, useUsdcBalance } from '@/hooks/useUsdcBalance'
+import { useUsdcBalance } from '@/hooks/useUsdcBalance'
 import { api } from '@/lib/api'
-import { formatApy, type VaultView } from '@/lib/earn-model'
+import { cleanVaultName, formatApy, formatProtocol, type VaultView } from '@/lib/earn-model'
 import { depositToVault, type EarnTxResult } from '@/lib/earn'
+import { formatUsd, trimDecimals } from '@/lib/money-format'
 import { describeWalletError } from '@/lib/wallet'
-import { parseUsdc } from '@/onchain-money'
+import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { useSession } from '@/state/session'
 
 interface Props {
   vault: VaultView | null
   onClose: () => void
+}
+
+function buildSpendPresets(balanceRaw: bigint | undefined): AmountPreset[] | undefined {
+  if (balanceRaw === undefined) return undefined
+  const maxStr = maxSpendableUsdc(balanceRaw)
+  let maxRaw = 0n
+  try {
+    maxRaw = parseUsdc(maxStr)
+  } catch {
+    return undefined
+  }
+  if (maxRaw <= 0n) return undefined
+  const pct = (bps: bigint) => trimDecimals(formatUsdc((maxRaw * bps) / 100n), 2)
+  return [
+    { label: '25%', value: pct(25n) },
+    { label: '50%', value: pct(50n) },
+    { label: '75%', value: pct(75n) },
+    { label: 'Max', value: trimDecimals(maxStr, 6) },
+  ]
 }
 
 export function DepositSheet({ vault, onClose }: Props) {
@@ -44,7 +64,17 @@ export function DepositSheet({ vault, onClose }: Props) {
     retry: false,
   })
   const lacksGas = balance.raw !== undefined && parsed > 0n && !exceeds && !hasEnoughUsdcForGas(balance.raw, parsed, quote.data?.networkFee)
-  const canDeposit = Boolean(vault?.depositable) && parsed > 0n && !exceeds && !lacksGas && !balance.isLoading && Boolean(quote.data) && !quote.isFetching && !quote.isError
+  const canDeposit =
+    Boolean(vault?.depositable) &&
+    parsed > 0n &&
+    !exceeds &&
+    !lacksGas &&
+    !balance.isLoading &&
+    Boolean(quote.data) &&
+    !quote.isFetching &&
+    !quote.isError
+
+  const presets = useMemo(() => buildSpendPresets(balance.raw), [balance.raw])
 
   const close = () => {
     if (pending) return
@@ -65,7 +95,7 @@ export function DepositSheet({ vault, onClose }: Props) {
       if (!signer) return
       const done = await depositToVault(signer, vault.address, amount)
       setResult(done)
-      addActivity({ kind: 'deposit', amount, token: 'USDC', label: vault.name, txHash: done.txHash })
+      addActivity({ kind: 'deposit', amount, token: 'USDC', label: cleanVaultName(vault.name), txHash: done.txHash })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       void queryClient.invalidateQueries({ queryKey: ['positions'] })
     } catch (caught) {
@@ -75,26 +105,42 @@ export function DepositSheet({ vault, onClose }: Props) {
     }
   }
 
+  const apyBadge = vault ? (
+    <span
+      className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+      style={{ background: 'rgba(242, 56, 58, 0.12)', color: 'var(--red)' }}
+    >
+      {formatApy(vault.apy)} APY
+    </span>
+  ) : undefined
+
   return (
-    <Sheet open={Boolean(vault)} onClose={close} title={vault ? `Deposit to ${vault.name}` : 'Deposit'}>
+    <Sheet
+      open={Boolean(vault)}
+      onClose={close}
+      title="Deposit USDC"
+      subtitle={vault ? `${cleanVaultName(vault.name)} · ${formatProtocol(vault.protocol)}` : undefined}
+      badge={apyBadge}
+    >
       {vault && !result && (
         <div className="space-y-4">
           <AmountInput
             value={amount}
             onChange={setAmount}
             disabled={pending}
+            presets={presets}
             onMax={balance.raw !== undefined ? () => setAmount(maxSpendableUsdc(balance.raw)) : undefined}
-            balanceLabel={balance.formatted ? `Balance: ${displayUsdc(balance.formatted)} · Max` : 'Balance unavailable'}
+            balanceLabel={balance.formatted ? `Available: ${formatUsd(balance.formatted)} · Max` : 'Balance unavailable'}
           />
 
-          <div className="glass-inner rounded-2xl px-4 py-2">
-            <Row label="Current APY" value={formatApy(vault.apy)} />
+          <div className="glass-inner rounded-2xl px-4 py-2.5">
+            <Row label="Current APY" value={<span className="font-semibold" style={{ color: 'var(--red)' }}>{formatApy(vault.apy)}</span>} />
             {quote.isFetching && <Skeleton className="my-2 h-5 w-full" />}
             {quote.data && (
               <>
-                <Row label="Estimated shares" value={quote.data.expectedShares} />
+                <Row label="Estimated shares" value={trimDecimals(quote.data.expectedShares, 4)} />
                 <Row
-                  label="Fees"
+                  label="Vault fee"
                   value={
                     quote.data.fees.length
                       ? quote.data.fees.map((fee) => `${fee.amount} ${fee.symbol}`).join(', ')
@@ -130,35 +176,40 @@ export function DepositSheet({ vault, onClose }: Props) {
           )}
           {error && <Banner tone="error">{error}</Banner>}
 
-          <Banner tone="info">
-            Prototype on testnet, not investment advice. Approve and deposit run as one step with your passkey.
-          </Banner>
-
-          <Button
-            full
-            onClick={() => void submit()}
-            loading={pending}
-            disabled={!canDeposit}
-          >
+          <Button full className="min-h-12" onClick={() => void submit()} loading={pending} disabled={!canDeposit}>
             {pending ? 'Depositing...' : quote.isFetching ? 'Getting quote...' : parsed > 0n ? `Deposit ${amount} USDC` : 'Enter an amount'}
           </Button>
+
+          <p className="text-center text-[11px] leading-relaxed text-pretty" style={{ color: 'var(--muted)' }}>
+            Prototype on testnet, not investment advice. Approve and deposit run as one step with your passkey.
+          </p>
         </div>
       )}
 
       {vault && result && (
-        <div className="space-y-4 text-center">
-          <CheckCircle2 className="mx-auto size-10" style={{ color: 'var(--success)' }} aria-hidden />
-          <p className="display text-xl font-bold">Deposited {amount} USDC</p>
+        <div className="space-y-4 py-2 text-center">
+          <div
+            className="mx-auto flex size-14 items-center justify-center rounded-full bg-success-bg"
+            style={{ color: 'var(--success)' }}
+          >
+            <CheckCircle2 className="size-7" aria-hidden />
+          </div>
+          <div>
+            <p className="display text-2xl font-bold">Deposited {formatUsd(amount)}</p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+              {amount} USDC is now earning in {cleanVaultName(vault.name)}.
+            </p>
+          </div>
           <a
             href={result.explorerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            style={{ color: 'var(--accent-hover)' }}
+            className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold"
+            style={{ color: 'var(--red)' }}
           >
             View on explorer <ExternalLink className="size-3.5" aria-hidden />
           </a>
-          <Button full onClick={close}>
+          <Button full className="min-h-12" onClick={close}>
             Done
           </Button>
         </div>

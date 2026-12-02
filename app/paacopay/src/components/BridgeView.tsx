@@ -298,59 +298,61 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
     <div className="space-y-5">
       <ScreenHeader title="Bridge" onBack={onBack} />
 
-      <section aria-label="You send" className="space-y-1">
-        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
-          You send
-        </p>
-        <div className="flex items-center gap-3">
-          <BigAmount value={amount} onChange={setAmount} label={`Amount of ${token} to bridge`} />
-          <TokenPicker
-            value={SOURCE_OPTIONS.find((option) => option.id === token) ?? SOURCE_OPTIONS[0]}
-            options={SOURCE_OPTIONS}
-            onChange={(id) => setToken(id as BridgeToken)}
-            ariaLabel="Token you send"
-          />
-        </div>
-        <div className="flex justify-end">
-          <button
-            disabled={balance.formatted === undefined}
-            onClick={() => balance.raw !== undefined && setAmount(trimDecimals(token === 'USDC' ? maxSpendableUsdc(balance.raw) : (balance.formatted ?? '0')))}
-            className="min-h-9 text-sm font-semibold disabled:opacity-40"
-          >
-            MAX <span style={{ color: 'var(--subtle)' }}>{balance.formatted === undefined ? '0' : displayUsdc(balance.formatted)}</span>
-          </button>
-        </div>
-      </section>
+      <div className="space-y-2">
+        <section aria-label="You send" className="rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
+              You send
+            </p>
+            <button
+              type="button"
+              disabled={balance.formatted === undefined}
+              onClick={() => balance.raw !== undefined && setAmount(trimDecimals(token === 'USDC' ? maxSpendableUsdc(balance.raw) : (balance.formatted ?? '0')))}
+              className="text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-40"
+              style={{ color: 'var(--red)' }}
+            >
+              MAX <span style={{ color: 'var(--muted)' }}>{balance.formatted === undefined ? '0' : displayUsdc(balance.formatted)}</span>
+            </button>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <BigAmount value={amount} onChange={setAmount} label={`Amount of ${token} to bridge`} />
+            <TokenPicker
+              value={SOURCE_OPTIONS.find((option) => option.id === token) ?? SOURCE_OPTIONS[0]}
+              options={SOURCE_OPTIONS}
+              onChange={(id) => setToken(id as BridgeToken)}
+              ariaLabel="Token you send"
+            />
+          </div>
+        </section>
 
-      <div className="relative flex items-center">
-        <div className="h-px flex-1 bg-ink/10" />
-        <span className="mx-3 flex size-11 items-center justify-center rounded-full bg-field">
-          <ArrowDown className="size-4" aria-hidden />
-        </span>
-        <div className="h-px flex-1 bg-ink/10" />
+        <div className="relative z-10 -my-4 flex justify-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-card text-ink shadow-sm ring-4 ring-card">
+            <ArrowDown className="size-4" aria-hidden />
+          </span>
+        </div>
+
+        <section aria-label="You receive" className="rounded-2xl bg-surface p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--muted)' }}>
+            You receive
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <BigAmount value={quoteReady && q ? trimDecimals(q.receive) : ''} label={`Estimated ${token} to receive`} readOnly />
+            <TokenPicker
+              value={destinationOptions.find((option) => option.id === activeDestination) ?? destinationOptions[0]}
+              options={destinationOptions}
+              onChange={(id) => setDestination(id)}
+              ariaLabel="Network you receive on"
+            />
+          </div>
+        </section>
       </div>
 
-      <section aria-label="You receive" className="space-y-1">
-        <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
-          You receive
-        </p>
-        <div className="flex items-center gap-3">
-          <BigAmount value={quoteReady && q ? trimDecimals(q.receive) : ''} label={`Estimated ${token} to receive`} readOnly />
-          <TokenPicker
-            value={destinationOptions.find((option) => option.id === activeDestination) ?? destinationOptions[0]}
-            options={destinationOptions}
-            onChange={(id) => setDestination(id)}
-            ariaLabel="Network you receive on"
-          />
-        </div>
-      </section>
-
-      <label className="flex items-center gap-3 rounded-2xl bg-surface p-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-field">
+      <label className="flex items-center gap-3 rounded-2xl bg-surface p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-[#F2383A]/30">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card">
           <Wallet className="size-5 text-subtle" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-xs" style={{ color: 'var(--muted)' }}>
+          <span className="block text-xs font-medium" style={{ color: 'var(--muted)' }}>
             {destinationName} recipient
           </span>
           <input
@@ -361,7 +363,7 @@ export function BridgeView({ onBack }: { onBack: () => void }) {
             autoCapitalize="off"
             autoCorrect="off"
             aria-label={`${destinationName} recipient address`}
-            className="mono w-full bg-transparent text-sm outline-none placeholder:text-subtle"
+            className="mono mt-0.5 w-full bg-transparent text-sm outline-none placeholder:text-subtle"
           />
         </span>
       </label>

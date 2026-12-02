@@ -50,7 +50,7 @@ export function TokenPicker({
         aria-expanded={interactive ? open : undefined}
         disabled={!interactive}
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-12 items-center gap-2.5 rounded-full bg-field py-1.5 pl-1.5 pr-3 text-left transition-colors enabled:hover:bg-field disabled:cursor-default"
+        className="flex min-h-12 items-center gap-2.5 rounded-full bg-card py-1.5 pl-1.5 pr-3 text-left shadow-xs transition-colors enabled:hover:bg-ink/[0.05] disabled:cursor-default"
       >
         <Avatar option={value} />
         <span className="leading-tight">
@@ -89,7 +89,7 @@ export function TokenPicker({
                       </span>
                     )}
                   </span>
-                  {option.id === value.id && <Check className="size-4" aria-hidden />}
+                  {option.id === value.id && <Check className="size-4" style={{ color: 'var(--red)' }} aria-hidden />}
                 </button>
               </li>
             ))}

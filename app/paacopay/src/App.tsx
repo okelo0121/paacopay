@@ -208,6 +208,8 @@ function Shell() {
                 onRetry={() => void balance.refetch()}
                 hidden={hidden}
                 onReceive={openReceive}
+                onSend={openSend}
+                onSwap={() => setView('swap')}
               />
             )}
             {view === 'swap' && <SwapView onBack={() => setView('assets')} />}

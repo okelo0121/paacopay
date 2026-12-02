@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
-import { useState } from 'react'
-import { Banner, AmountInput, Button, Row, Sheet } from '@/components/ui/primitives'
-import { displayUsdc } from '@/hooks/useUsdcBalance'
+import { useMemo, useState } from 'react'
+import { AmountInput, Banner, Button, Row, Sheet, type AmountPreset } from '@/components/ui/primitives'
 import { hasEnoughUsdcForGas, maxSpendableUsdc, networkFeeLabel } from '@/lib/fees'
+import { formatUsd, trimDecimals } from '@/lib/money-format'
 import { describeWalletError, estimateSendFee, explorerTxUrl, sendUsdc } from '@/lib/wallet'
+import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { useSession } from '@/state/session'
 import { ValidationError, normalizeAddress, validateUsdcAmount } from '@/lib/validate'
 
@@ -17,6 +18,25 @@ interface Props {
   balanceFormatted: string | undefined
 }
 
+function buildSendPresets(balanceRaw: bigint | undefined): AmountPreset[] | undefined {
+  if (balanceRaw === undefined) return undefined
+  const maxStr = maxSpendableUsdc(balanceRaw)
+  let maxRaw = 0n
+  try {
+    maxRaw = parseUsdc(maxStr)
+  } catch {
+    return undefined
+  }
+  if (maxRaw <= 0n) return undefined
+  const pct = (bps: bigint) => trimDecimals(formatUsdc((maxRaw * bps) / 100n), 2)
+  return [
+    { label: '25%', value: pct(25n) },
+    { label: '50%', value: pct(50n) },
+    { label: '75%', value: pct(75n) },
+    { label: 'Max', value: trimDecimals(maxStr, 6) },
+  ]
+}
+
 export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props) {
   const { wallet, profile, unlock, addActivity } = useSession()
   const queryClient = useQueryClient()
@@ -26,6 +46,8 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
   const [error, setError] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<string | null>(null)
   const [feePaid, setFeePaid] = useState<string | undefined>()
+
+  const presets = useMemo(() => buildSendPresets(balanceRaw), [balanceRaw])
 
   const reset = () => {
     setTo('')
@@ -89,7 +111,13 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       const result = await sendUsdc(signer, recipient, amount)
       setTxHash(result.txHash)
       setFeePaid(result.feeUsdc)
-      addActivity({ kind: 'send', amount, token: 'USDC', label: `Sent to ${recipient.slice(0, 6)}...${recipient.slice(-4)}`, txHash: result.txHash })
+      addActivity({
+        kind: 'send',
+        amount,
+        token: 'USDC',
+        label: `Sent to ${recipient.slice(0, 6)}...${recipient.slice(-4)}`,
+        txHash: result.txHash,
+      })
       void queryClient.invalidateQueries({ queryKey: ['usdc-balance'] })
       setStep('done')
     } catch (caught) {
@@ -101,7 +129,7 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
   const recipientFull = recipientForFee ?? to.trim()
 
   return (
-    <Sheet open={open} onClose={close} title="Send USDC">
+    <Sheet open={open} onClose={close} title="Send USDC" subtitle="Arc Testnet · Sub-second settlement">
       {step === 'form' && (
         <div className="space-y-4">
           <label className="block space-y-1.5">
@@ -115,17 +143,18 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="glass-inner mono min-h-12 w-full rounded-2xl px-4 text-sm outline-none"
+              className="glass-inner mono min-h-12 w-full rounded-2xl px-4 text-sm outline-none transition-shadow focus:ring-2 focus:ring-[#F2383A]/30"
             />
           </label>
           <AmountInput
             value={amount}
             onChange={setAmount}
+            presets={presets}
             onMax={balanceRaw !== undefined ? () => setAmount(maxSpendableUsdc(balanceRaw)) : undefined}
-            balanceLabel={balanceFormatted ? `Balance: ${displayUsdc(balanceFormatted)} · Max` : 'Balance unavailable'}
+            balanceLabel={balanceFormatted ? `Available: ${formatUsd(balanceFormatted)} · Max` : 'Balance unavailable'}
           />
           {error && <Banner tone="error">{error}</Banner>}
-          <Button full onClick={review} disabled={!to.trim() || !amount}>
+          <Button full className="min-h-12" onClick={review} disabled={!to.trim() || !amount}>
             Review
           </Button>
         </div>
@@ -154,11 +183,11 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
             Check the address carefully. Transfers cannot be undone. You will be asked to approve with your passkey.
           </Banner>
           {error && <Banner tone="error">{error}</Banner>}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="ghost" onClick={() => setStep('form')} disabled={step === 'pending'}>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="ghost" className="min-h-12" onClick={() => setStep('form')} disabled={step === 'pending'}>
               Edit
             </Button>
-            <Button onClick={() => void confirm()} loading={step === 'pending'}>
+            <Button className="min-h-12" onClick={() => void confirm()} loading={step === 'pending'}>
               {step === 'pending' ? 'Sending...' : `Send ${amount}`}
             </Button>
           </div>
@@ -166,24 +195,30 @@ export function SendSheet({ open, onClose, balanceRaw, balanceFormatted }: Props
       )}
 
       {step === 'done' && txHash && (
-        <div className="space-y-4 text-center">
-          <CheckCircle2 className="mx-auto size-10" style={{ color: 'var(--success)' }} aria-hidden />
+        <div className="space-y-4 py-2 text-center">
+          <div
+            className="mx-auto flex size-14 items-center justify-center rounded-full bg-success-bg"
+            style={{ color: 'var(--success)' }}
+          >
+            <CheckCircle2 className="size-7" aria-hidden />
+          </div>
           <div>
-            <p className="display text-xl font-bold">Sent {amount} USDC</p>
+            <p className="display text-2xl font-bold">Sent {formatUsd(amount)}</p>
             <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-              Confirmed on Arc Testnet. {feePaid ? `Network fee paid: ${feePaid} USDC.` : 'The network fee was paid in USDC from your wallet.'}
+              Confirmed on Arc Testnet.{' '}
+              {feePaid ? `Network fee paid: ${feePaid} USDC.` : 'The network fee was paid in USDC from your wallet.'}
             </p>
           </div>
           <a
             href={explorerTxUrl(txHash)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-            style={{ color: 'var(--accent-hover)' }}
+            className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold"
+            style={{ color: 'var(--red)' }}
           >
             View on explorer <ExternalLink className="size-3.5" aria-hidden />
           </a>
-          <Button full onClick={close}>
+          <Button full className="min-h-12" onClick={close}>
             Done
           </Button>
         </div>

@@ -11,17 +11,17 @@ function CoinStack() {
   const coin = (y: number, shade: string, top: boolean) => (
     <g key={y}>
       <path d={`M60 ${y} v34 a140 30 0 0 0 280 0 v-34`} fill={shade} />
-      <ellipse cx="200" cy={y} rx="140" ry="30" fill={top ? '#ff3b3b' : shade} />
+      <ellipse cx="200" cy={y} rx="140" ry="30" fill={top ? '#F2383A' : shade} />
     </g>
   )
   return (
     <svg viewBox="0 0 400 230" className="pointer-events-none absolute bottom-0 left-1/2 w-[min(360px,80%)] -translate-x-1/2" aria-hidden>
-      {coin(200, '#b81a22', false)}
-      {coin(160, '#d0222b', false)}
-      {coin(120, '#e22b33', false)}
-      <ellipse cx="200" cy="82" rx="140" ry="30" fill="#e22b33" />
-      <path d="M60 82 v38 a140 30 0 0 0 280 0 v-38" fill="#e22b33" />
-      <ellipse cx="200" cy="82" rx="140" ry="30" fill="#ff3b3b" />
+      {coin(200, '#b91c1c', false)}
+      {coin(160, '#dc2626', false)}
+      {coin(120, '#e52e31', false)}
+      <ellipse cx="200" cy="82" rx="140" ry="30" fill="#dc2626" />
+      <path d="M60 82 v38 a140 30 0 0 0 280 0 v-38" fill="#dc2626" />
+      <ellipse cx="200" cy="82" rx="140" ry="30" fill="#F2383A" />
       <ellipse cx="200" cy="82" rx="96" ry="19" fill="none" stroke="#fff" strokeWidth="5" />
       <rect x="196" y="66" width="8" height="32" rx="4" fill="#fff" />
     </svg>
@@ -90,7 +90,7 @@ export function SignIn() {
       </div>
       <h1 className="headline max-w-[11ch] text-5xl sm:text-6xl">Make your money work smarter</h1>
       <p className="mt-4 max-w-sm text-pretty text-sm" style={{ color: 'var(--muted)' }}>
-        Save and send USDC with just a passkey. No seed phrase to memorize, no browser extension.
+        Secured by your device passkey with an offline 12-word recovery backup. No browser extension required.
       </p>
 
       {!configured && (

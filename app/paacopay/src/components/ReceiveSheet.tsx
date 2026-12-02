@@ -1,3 +1,4 @@
+import { clsx } from 'clsx'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -28,9 +29,9 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Receive">
+    <Sheet open={open} onClose={onClose} title="Receive" subtitle="Fund your Arc Testnet passkey wallet">
       <div className="space-y-5">
-        <div role="tablist" aria-label="Where to receive from" className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1">
+        <div role="tablist" aria-label="Where to receive from" className="grid grid-cols-2 gap-1 rounded-full bg-field p-1">
           {(
             [
               ['arc', 'Arc Testnet'],
@@ -39,14 +40,24 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
           ).map(([id, label]) => (
             <button
               key={id}
+              type="button"
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors"
-              style={{ background: tab === id ? 'rgb(var(--c-field))' : 'transparent', color: tab === id ? 'var(--ink)' : 'var(--muted)' }}
+              className={clsx(
+                'flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
+                tab === id ? 'bg-card text-ink shadow-xs' : 'text-subtle hover:text-ink',
+              )}
             >
               {label}
-              {id === 'other' && <span className="rounded-full bg-[#7c3aed] px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>}
+              {id === 'other' && (
+                <span
+                  className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-white"
+                  style={{ background: 'var(--red)' }}
+                >
+                  Bridge
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -54,20 +65,26 @@ export function ReceiveSheet({ open, onClose }: { open: boolean; onClose: () => 
         {tab === 'arc' ? (
           <div className="space-y-5" role="tabpanel" aria-label="Receive on Arc Testnet">
             <ReceiveQr address={profile.address} />
-            <p className="text-center text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+            <p className="text-center text-xs leading-relaxed text-pretty" style={{ color: 'var(--muted)' }}>
               Use to receive assets on the Arc Testnet network only. Other assets will be lost forever.
             </p>
-            <Button full onClick={() => void copy()}>
+            <Button full className="min-h-12" onClick={() => void copy()}>
               {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               {copied ? 'Copied' : 'Copy address'}
             </Button>
-            <div className="flex flex-wrap justify-center gap-x-5">
-              <a className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--accent-hover)' }} href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
+            <div className="flex flex-wrap justify-center gap-x-6">
+              <a
+                className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold"
+                style={{ color: 'var(--red)' }}
+                href={FAUCET_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Get test USDC <ExternalLink className="size-3.5" aria-hidden />
               </a>
               <a
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
-                style={{ color: 'var(--accent-hover)' }}
+                className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold"
+                style={{ color: 'var(--red)' }}
                 href={buildAddressExplorerUrl(ARC_TESTNET_ID, profile.address)}
                 target="_blank"
                 rel="noopener noreferrer"

@@ -1,4 +1,4 @@
-import { Check, Copy, ShieldCheck } from 'lucide-react'
+import { Check, Copy, FileText, Lock, ShieldCheck, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Banner, Button, Sheet } from '@/components/ui/primitives'
 import { generateRecoveryPhrase, pickQuizPositions, quizPasses, registerRecovery } from '@/lib/recovery'
@@ -6,6 +6,14 @@ import { describeWalletError } from '@/lib/wallet'
 import { useSession } from '@/state/session'
 
 type Step = 'intro' | 'words' | 'quiz' | 'saving' | 'done'
+
+const STEP_INDEX: Record<Step, number> = {
+  intro: 1,
+  words: 2,
+  quiz: 3,
+  saving: 3,
+  done: 3,
+}
 
 /**
  * Sets up the 12-word recovery phrase. The phrase is generated in this browser, shown once and never stored.
@@ -59,20 +67,48 @@ function RecoverySheet() {
     setTimeout(() => setCopied(false), 1500)
   }
 
+  const currentStep = STEP_INDEX[step]
+
   return (
-    <Sheet open onClose={close} title="Back up your wallet">
+    <Sheet
+      open
+      onClose={close}
+      title="Back up your wallet"
+      subtitle={step === 'done' ? 'Onchain backup complete' : `Step ${currentStep} of 3`}
+    >
+      {step !== 'done' && (
+        <div className="mb-5 grid grid-cols-3 gap-1.5" aria-hidden>
+          {[1, 2, 3].map((idx) => (
+            <span
+              key={idx}
+              className="h-1 rounded-full transition-colors"
+              style={{ background: idx <= currentStep ? 'var(--red)' : 'rgb(var(--c-field))' }}
+            />
+          ))}
+        </div>
+      )}
+
       {step === 'intro' && (
         <div className="space-y-4">
-          <p className="text-sm text-pretty" style={{ color: 'var(--muted)' }}>
+          <p className="text-sm leading-relaxed text-pretty" style={{ color: 'var(--muted)' }}>
             Your passkey is the key to this wallet. If you lose your device, a 12-word recovery phrase is the only way to
             get back in. paaco pay never sees or stores it.
           </p>
-          <ul className="space-y-2 text-sm">
-            <li>Write the words on paper, in order. Do not take a screenshot.</li>
-            <li>Anyone with these words can take your funds. Never share them.</li>
-            <li>It takes one quick quiz and one sponsored onchain backup transaction (no USDC needed).</li>
+          <ul className="space-y-2.5 text-sm">
+            <li className="flex items-start gap-3 rounded-2xl bg-surface p-3.5">
+              <FileText className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--red)' }} aria-hidden />
+              <span>Write the words on paper, in order. Do not take a screenshot.</span>
+            </li>
+            <li className="flex items-start gap-3 rounded-2xl bg-surface p-3.5">
+              <Lock className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--red)' }} aria-hidden />
+              <span>Anyone with these words can take your funds. Never share them.</span>
+            </li>
+            <li className="flex items-start gap-3 rounded-2xl bg-surface p-3.5">
+              <Sparkles className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--red)' }} aria-hidden />
+              <span>One quick quiz and one sponsored onchain backup transaction (no USDC needed).</span>
+            </li>
           </ul>
-          <Button full onClick={() => setStep('words')}>
+          <Button full className="min-h-12" onClick={() => setStep('words')}>
             Show my recovery phrase
           </Button>
         </div>
@@ -80,10 +116,10 @@ function RecoverySheet() {
 
       {step === 'words' && (
         <div className="space-y-4">
-          <ol className="grid grid-cols-2 gap-2 rounded-3xl bg-surface p-4" aria-label="Recovery phrase">
+          <ol className="grid grid-cols-2 gap-2 rounded-3xl bg-surface p-3.5" aria-label="Recovery phrase">
             {words.map((word, index) => (
-              <li key={`${word}-${index}`} className="flex items-baseline gap-2 text-sm">
-                <span className="w-5 text-right text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+              <li key={`${word}-${index}`} className="flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm">
+                <span className="w-5 text-right text-xs font-medium tabular-nums" style={{ color: 'var(--subtle)' }}>
                   {index + 1}
                 </span>
                 <span className="font-semibold">{word}</span>
@@ -95,17 +131,19 @@ function RecoverySheet() {
               <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
                 Also save your wallet address. You need it with the phrase to recover.
               </p>
-              <p className="mono mt-1 break-all text-xs">{profile.address}</p>
+              <p className="mono mt-1.5 break-all text-xs">{profile.address}</p>
               <button
+                type="button"
                 onClick={() => void copyAddress()}
-                className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold"
+                className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold"
+                style={{ color: 'var(--red)' }}
               >
-                {copied ? <Check className="size-3" aria-hidden /> : <Copy className="size-3" aria-hidden />}
+                {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                 {copied ? 'Copied' : 'Copy address'}
               </button>
             </div>
           )}
-          <Button full onClick={() => setStep('quiz')}>
+          <Button full className="min-h-12" onClick={() => setStep('quiz')}>
             I wrote it down
           </Button>
         </div>
@@ -141,28 +179,39 @@ function RecoverySheet() {
                 autoCorrect="off"
                 spellCheck={false}
                 disabled={step === 'saving'}
-                className="mt-1 min-h-12 w-full rounded-full bg-field px-5 text-base outline-none"
+                className="mt-1 min-h-12 w-full rounded-2xl bg-field px-4 text-base outline-none transition-shadow focus:ring-2 focus:ring-[#F2383A]/30"
               />
             </label>
           ))}
           {error && <Banner tone="error">{error}</Banner>}
-          <Button type="submit" full loading={step === 'saving'}>
+          <Button type="submit" full className="min-h-12" loading={step === 'saving'}>
             Confirm and finish
           </Button>
-          <button type="button" className="min-h-11 text-sm font-semibold" style={{ color: 'var(--muted)' }} onClick={() => setStep('words')} disabled={step === 'saving'}>
+          <button
+            type="button"
+            className="min-h-10 w-full text-sm font-semibold"
+            style={{ color: 'var(--muted)' }}
+            onClick={() => setStep('words')}
+            disabled={step === 'saving'}
+          >
             Show the words again
           </button>
         </form>
       )}
 
       {step === 'done' && (
-        <div className="space-y-4 text-center">
-          <ShieldCheck className="mx-auto size-10" style={{ color: 'var(--success)' }} aria-hidden />
-          <p className="text-sm text-pretty">
+        <div className="space-y-4 py-2 text-center">
+          <div
+            className="mx-auto flex size-14 items-center justify-center rounded-full bg-success-bg"
+            style={{ color: 'var(--success)' }}
+          >
+            <ShieldCheck className="size-7" aria-hidden />
+          </div>
+          <p className="text-sm leading-relaxed text-pretty">
             Recovery is set up. Keep your phrase safe and offline. If you ever lose your passkey, choose "Recover wallet"
             on the sign-in screen.
           </p>
-          <Button full onClick={close}>
+          <Button full className="min-h-12" onClick={close}>
             Done
           </Button>
         </div>

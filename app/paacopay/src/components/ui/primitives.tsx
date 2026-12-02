@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { clsx } from 'clsx'
 
 type ButtonVariant = 'primary' | 'ghost' | 'danger'
@@ -43,47 +43,77 @@ export function Sheet({
   open,
   onClose,
   title,
+  subtitle,
+  badge,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
+  subtitle?: string
+  badge?: ReactNode
   children: ReactNode
 }) {
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
           onClick={onClose}
         >
-          <div className="absolute inset-0 bg-black/25 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/35 backdrop-blur-xs" />
           <motion.section
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px]"
+            className="slim-scroll relative max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-t-[28px] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.28)] sm:max-h-[86dvh] sm:rounded-[28px] sm:border sm:border-ink/[0.06]"
             style={{ background: 'rgb(var(--c-card))' }}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            initial={{ y: 32, scale: 0.98, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={{ y: 24, scale: 0.98, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 pb-1 pt-4">
-              <h2 className="headline text-xl">{title}</h2>
+            {/* Mobile grab handle */}
+            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden>
+              <span className="h-1 w-10 rounded-full bg-ink/15" />
+            </div>
+
+            <div className="flex items-start justify-between gap-3 px-6 pb-2 pt-4 sm:pt-5">
+              <div className="min-w-0 flex-1 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="display text-xl font-bold leading-tight">{title}</h2>
+                  {badge}
+                </div>
+                {subtitle && (
+                  <p className="mt-1 truncate text-xs font-medium" style={{ color: 'var(--muted)' }}>
+                    {subtitle}
+                  </p>
+                )}
+              </div>
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="flex size-11 items-center justify-center rounded-full hover:bg-ink/5"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full text-subtle transition-colors hover:bg-ink/[0.06] hover:text-ink"
               >
                 <X className="size-4" />
               </button>
             </div>
-            <div className="px-5 pb-8 pt-2">{children}</div>
+            <div className="px-6 pb-7 pt-2">{children}</div>
           </motion.section>
         </motion.div>
       )}
@@ -121,12 +151,18 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('animate-pulse rounded-xl bg-ink/5', className)} />
 }
 
-/** Digits-and-dot amount field with a Max shortcut. */
+export interface AmountPreset {
+  label: string
+  value: string
+}
+
+/** Digits-and-dot amount field with optional quick percentage chips and a Max shortcut. */
 export function AmountInput({
   value,
   onChange,
   balanceLabel,
   onMax,
+  presets,
   disabled,
   autoFocus,
 }: {
@@ -134,27 +170,34 @@ export function AmountInput({
   onChange: (value: string) => void
   balanceLabel?: string
   onMax?: () => void
+  presets?: AmountPreset[]
   disabled?: boolean
   autoFocus?: boolean
 }) {
   return (
     <div className="glass-inner rounded-2xl p-4">
-      <input
-        aria-label="Amount in USDC"
-        inputMode="decimal"
-        autoFocus={autoFocus}
-        disabled={disabled}
-        value={value}
-        onChange={(event) => {
-          const next = event.target.value.replace(/[^0-9.]/g, '')
-          if (/^\d*\.?\d{0,6}$/.test(next)) onChange(next)
-        }}
-        placeholder="0.00"
-        className="display w-full bg-transparent text-4xl font-bold tabular-nums outline-none placeholder:text-slate-300"
-        style={{ color: 'var(--ink)' }}
-      />
-      <div className="mt-2 flex items-center justify-between">
-        <span className="text-xs" style={{ color: 'var(--subtle)' }}>
+      <div className="flex items-baseline gap-1.5">
+        <span className="display text-3xl font-bold" style={{ color: value ? 'var(--ink)' : 'var(--subtle)' }} aria-hidden>
+          $
+        </span>
+        <input
+          aria-label="Amount in USDC"
+          inputMode="decimal"
+          autoFocus={autoFocus}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => {
+            const next = event.target.value.replace(/[^0-9.]/g, '')
+            if (/^\d*\.?\d{0,6}$/.test(next)) onChange(next)
+          }}
+          placeholder="0.00"
+          className="display w-full bg-transparent text-4xl font-bold tabular-nums outline-none placeholder:text-subtle/40"
+          style={{ color: 'var(--ink)' }}
+        />
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
           USDC
         </span>
         {onMax && (
@@ -162,13 +205,35 @@ export function AmountInput({
             type="button"
             onClick={onMax}
             disabled={disabled}
-            className="min-h-11 text-xs font-semibold tabular-nums disabled:opacity-40"
-            style={{ color: 'var(--accent-hover)' }}
+            className="min-h-8 text-xs font-semibold tabular-nums transition-opacity hover:opacity-80 disabled:opacity-40"
+            style={{ color: 'var(--red)' }}
           >
             {balanceLabel ?? 'Max'}
           </button>
         )}
       </div>
+
+      {presets && presets.length > 0 && (
+        <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-ink/5 pt-3">
+          {presets.map((preset) => {
+            const active = value !== '' && value === preset.value
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(preset.value)}
+                className={clsx(
+                  'min-h-8 rounded-full text-xs font-semibold transition-colors disabled:opacity-40',
+                  active ? 'bg-ink text-onaccent' : 'bg-card text-ink hover:bg-ink/[0.08]',
+                )}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
