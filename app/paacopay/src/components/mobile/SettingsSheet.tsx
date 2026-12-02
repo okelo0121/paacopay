@@ -6,7 +6,7 @@ import { Sheet } from '@/components/ui/primitives'
 import { ARC_TESTNET_ID } from '@/lib/wallet'
 import { buildAddressExplorerUrl } from '@/onchain-facts'
 import { useSession } from '@/state/session'
-import { useTheme, type ThemeChoice } from '@/state/theme'
+import { originFromEvent, useTheme, type ThemeChoice } from '@/state/theme'
 
 const THEMES: Array<{ id: ThemeChoice; label: string }> = [
   { id: 'system', label: 'System' },
@@ -56,7 +56,7 @@ export function SettingsSheet({
                 key={theme.id}
                 role="radio"
                 aria-checked={choice === theme.id}
-                onClick={() => setChoice(theme.id)}
+                onClick={(event) => setChoice(theme.id, originFromEvent(event))}
                 className={clsx(
                   'min-h-11 rounded-full text-sm font-semibold',
                   choice === theme.id ? 'bg-ink text-onaccent' : 'text-subtle',

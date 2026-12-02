@@ -18,14 +18,14 @@ import {
   Waypoints,
   Zap,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
 import { formatApy } from '@/lib/earn-model'
 import { splitUsd } from '@/lib/money-format'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { useSession } from '@/state/session'
-import { useTheme } from '@/state/theme'
+import { originFromEvent, useTheme } from '@/state/theme'
 
 export type View = 'save' | 'assets' | 'activity' | 'swap' | 'bridge'
 
@@ -183,7 +183,8 @@ export function Sidebar({
     }
   }
 
-  const toggleTheme = () => setChoice(resolved === 'dark' ? 'light' : 'dark')
+  const toggleTheme = (event: MouseEvent<HTMLButtonElement>) =>
+    setChoice(resolved === 'dark' ? 'light' : 'dark', originFromEvent(event))
 
   const apyChip = bestApy !== undefined && bestApy > 0 ? <ChipApy apy={bestApy} /> : undefined
   const total = (walletRaw ?? 0n) + savingsRaw
