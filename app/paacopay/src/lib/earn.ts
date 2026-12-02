@@ -26,12 +26,21 @@ async function createExecutor(wallet: Wallet, callPolicy: CallPolicy) {
   return { kit: new EarnKit(), from: { adapter, chain: EarnChain.Arc_Testnet } }
 }
 
+/** Circle's official EVM testnet adapter contract used by EarnKit for deposit/withdraw routing. */
+export const CIRCLE_EARN_ADAPTER_TESTNET = '0xBBD70b01a1CAbc96d5b7b129Ae1AAabdf50dd40b' as const
+/** Arc Testnet sender-preserving batching contract (`Multicall3From`) used by Circle adapters. */
+export const ARC_BATCHER_CONTRACT = '0x522fAf9A91c41c443c66765030741e4AaCe147D0' as const
+
+function earnCallPolicy(vault: `0x${string}`): CallPolicy {
+  return {
+    maxValue: 0n,
+    allowedTargets: [usdcAddress(), vault, CIRCLE_EARN_ADAPTER_TESTNET, ARC_BATCHER_CONTRACT],
+  }
+}
+
 export async function depositToVault(wallet: Wallet, vaultAddress: string, amount: string): Promise<EarnTxResult> {
   const vault = normalizeAddress(vaultAddress)
-  const { kit, from } = await createExecutor(wallet, {
-    maxValue: 0n,
-    allowedTargets: [usdcAddress(), vault],
-  })
+  const { kit, from } = await createExecutor(wallet, earnCallPolicy(vault))
   const result = await kit.deposit({ from, vaultAddress: vault, amount })
   if (!('txHash' in result) || !result.txHash) throw new Error('Deposit was submitted but no transaction hash was returned.')
   return { txHash: result.txHash, explorerUrl: buildTxExplorerUrl(ARC_TESTNET_ID, result.txHash), amount: result.amount }
@@ -39,10 +48,7 @@ export async function depositToVault(wallet: Wallet, vaultAddress: string, amoun
 
 export async function withdrawFromVault(wallet: Wallet, vaultAddress: string, amount: string): Promise<EarnTxResult> {
   const vault = normalizeAddress(vaultAddress)
-  const { kit, from } = await createExecutor(wallet, {
-    maxValue: 0n,
-    allowedTargets: [usdcAddress(), vault],
-  })
+  const { kit, from } = await createExecutor(wallet, earnCallPolicy(vault))
   const result = await kit.withdraw({ from, vaultAddress: vault, amount })
   if (!result || !result.txHash) throw new Error('Withdrawal was submitted but no transaction hash was returned.')
   return { txHash: result.txHash, explorerUrl: buildTxExplorerUrl(ARC_TESTNET_ID, result.txHash), amount: result.amount }

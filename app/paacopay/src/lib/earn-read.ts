@@ -42,8 +42,12 @@ export interface EarnReaderOptions {
 const CHAIN = 'Arc_Testnet'
 
 function isNoPositionError(error: unknown): boolean {
+  if (typeof error === 'object' && error !== null) {
+    const rec = error as { status?: unknown; statusCode?: unknown; httpStatus?: unknown }
+    if (rec.status === 404 || rec.statusCode === 404 || rec.httpStatus === 404) return true
+  }
   const message = error instanceof Error ? error.message : String(error)
-  return /no position|not found|no shares|does not have/i.test(message)
+  return /no position|not found|no shares|does not have|\b404\b/i.test(message)
 }
 
 /**
