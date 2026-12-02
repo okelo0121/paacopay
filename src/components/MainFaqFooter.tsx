@@ -103,21 +103,13 @@ export default function MainFaqFooter({ site }: Props) {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-[#231F20]/[0.08]">
       
                   <div className="lg:col-span-4 space-y-5">
-                    <a href="/" aria-label="Home" className="inline-flex items-center p-1.5 rounded-full hover:bg-[#F2383A]/[0.06] transition-transform hover:scale-105">
-                      <img src="/paaco.png" alt="Paaco" className="w-14 h-14 shrink-0 object-contain" />
+                    <a href="/" aria-label="Home" className="inline-flex items-center rounded-full hover:bg-[#F2383A]/[0.06] transition-transform hover:scale-105">
+                      <img src="/paaco.png" alt="Paaco" className="w-24 h-24 shrink-0 object-contain" />
                     </a>
       
                     <p className="text-sm text-[#231F20]/65 leading-relaxed max-w-sm">
                       The consumer money app built on Circle Arc. Save in USDC &amp; EURC, earn automated onchain yield, and send funds worldwide with a single biometric passkey.
                     </p>
-      
-                    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-[#231F20]/[0.08] shadow-2xs">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F2383A] opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#F2383A]"></span>
-                      </span>
-                      <span className="text-xs font-mono-tech font-semibold text-[#231F20]">Arc Network: Operational</span>
-                    </div>
       
                     <div className="flex items-center gap-2.5 pt-1">
                       <a href="#features" aria-label="X (Twitter)" className="w-9 h-9 rounded-full bg-white hover:bg-[#F2383A] text-[#231F20]/70 hover:text-white border border-[#231F20]/[0.08] flex items-center justify-center transition-all">
