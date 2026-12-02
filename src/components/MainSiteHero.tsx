@@ -14,11 +14,6 @@ export default function MainSiteHero({ site }: Props) {
       
                 
                 <div className="lg:col-span-6 space-y-7 text-center lg:text-left reveal-up">
-                  <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-[#F2383A]/20 text-[12px] font-mono-tech font-semibold text-[#231F20] shadow-sm">
-                    <span className="w-2 h-2 rounded-full bg-[#F2383A] animate-pulse"></span>
-                    ARC TESTNET PROTOTYPE • CIRCLE MODULAR WALLETS
-                  </div>
-      
                   <h1 className="text-5xl sm:text-6xl xl:text-[66px] font-black tracking-tight text-[#231F20] leading-[0.98] uppercase">
                     Powerful for savers. <span className="text-[#F2383A]">Effortless</span> for everyone.
                   </h1>
