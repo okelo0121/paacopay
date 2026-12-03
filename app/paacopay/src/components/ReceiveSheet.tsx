@@ -268,15 +268,10 @@ export function ReceiveSheet({
                     >
                       <AtSign className="size-4" aria-hidden />
                     </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">
-                        <span style={{ color: 'var(--red)' }}>@</span>
-                        {myHandle}
-                      </p>
-                      <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
-                        Verified on PaacoHandleRegistry
-                      </p>
-                    </div>
+                    <p className="min-w-0 truncate text-sm font-bold">
+                      <span style={{ color: 'var(--red)' }}>@</span>
+                      {myHandle}
+                    </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <button
