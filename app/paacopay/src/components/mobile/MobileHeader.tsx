@@ -2,18 +2,20 @@ import { Check, Copy, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { LogoMark } from '@/components/Logo'
+import { useMyPaacoHandle } from '@/hooks/usePaacoHandle'
 import { useSession } from '@/state/session'
 
-/** Top bar of the phone home screen: logo avatar, short address with copy, and settings. */
+/** Top bar of the phone home screen: logo avatar, @handle or short address with copy, and settings. */
 export function MobileHeader({ onSettings }: { onSettings: () => void }) {
   const { profile } = useSession()
   const [copied, setCopied] = useState(false)
+  const myHandle = useMyPaacoHandle(profile?.address).data
   if (!profile) return null
   const short = `${profile.address.slice(0, 6)}…${profile.address.slice(-4)}`
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(profile.address)
+      await navigator.clipboard.writeText(myHandle ? `@${myHandle}` : profile.address)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
@@ -28,8 +30,15 @@ export function MobileHeader({ onSettings }: { onSettings: () => void }) {
           <LogoMark size={30} />
         </span>
         <div className="flex min-w-0 items-center gap-1">
-          <span className="mono truncate text-[15px] font-medium" title={profile.address}>
-            {short}
+          <span className="truncate text-[15px] font-semibold" title={profile.address}>
+            {myHandle ? (
+              <>
+                <span style={{ color: 'var(--red)' }}>@</span>
+                {myHandle}
+              </>
+            ) : (
+              <span className="mono font-medium">{short}</span>
+            )}
           </span>
           <button
             onClick={() => void copy()}

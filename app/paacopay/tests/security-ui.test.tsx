@@ -75,7 +75,7 @@ describe('Activity token unit (L-1)', () => {
 describe('SendSheet review & gas reserve (H-2 & M-5)', () => {
   it('blocks sending 100% of USDC balance with no gas reserve and displays full recipient address on review', () => {
     wrap(<SendSheet open onClose={() => undefined} balanceRaw={1_000_000n} balanceFormatted="1" />)
-    fireEvent.change(screen.getByPlaceholderText('0x...'), { target: { value: RECIPIENT.toLowerCase() } })
+    fireEvent.change(screen.getByPlaceholderText('@handle or 0x...'), { target: { value: RECIPIENT.toLowerCase() } })
     fireEvent.change(screen.getByLabelText('Amount in USDC'), { target: { value: '1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Review' }))
     expect(screen.getByText(/at least 0.01 USDC/i)).toBeTruthy()

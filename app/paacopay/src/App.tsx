@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity } from '@/components/Activity'
 import { BridgeView } from '@/components/BridgeView'
 import { DepositSheet } from '@/components/DepositSheet'
 import { Earn } from '@/components/Earn'
 import { Assets } from '@/components/Home'
+import { PayLinkSheet } from '@/components/PayLinkSheet'
 import { ReceiveSheet } from '@/components/ReceiveSheet'
 import { RecoverySetup } from '@/components/RecoverySetup'
 import { SecuritySheet } from '@/components/SecuritySheet'
@@ -17,6 +18,8 @@ import { WithdrawSheet } from '@/components/WithdrawSheet'
 import { bestVault, usePositions, useSavingsTotals, useVaults } from '@/hooks/useEarnData'
 import { useUsdcBalance } from '@/hooks/useUsdcBalance'
 import type { PositionView, VaultView } from '@/lib/earn-model'
+import { parsePayLinkId } from '@/lib/paaco-contracts'
+import type { Hex } from 'viem'
 import { MobileApp } from '@/components/mobile/MobileApp'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { SessionProvider, useSession } from '@/state/session'
@@ -35,6 +38,40 @@ function Shell() {
   const [securityOpen, setSecurityOpen] = useState(false)
   const [depositVault, setDepositVault] = useState<VaultView | null>(null)
   const [withdrawPosition, setWithdrawPosition] = useState<PositionView | null>(null)
+  const [activePayLink, setActivePayLink] = useState<{ requestId: Hex; memo?: string } | null>(() => {
+    if (typeof window === 'undefined') return null
+    const params = new URLSearchParams(window.location.search)
+    const id = parsePayLinkId(params.get('pay'))
+    if (!id) return null
+    const memo = params.get('m') ?? undefined
+    return { requestId: id, memo }
+  })
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search)
+      const id = parsePayLinkId(params.get('pay'))
+      setActivePayLink(id ? { requestId: id, memo: params.get('m') ?? undefined } : null)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const closePayLink = () => {
+    setActivePayLink(null)
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('pay') || url.searchParams.has('m')) {
+        url.searchParams.delete('pay')
+        url.searchParams.delete('m')
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      }
+    }
+  }
+
+  const openPayLink = (requestId: Hex, memo?: string) => {
+    setActivePayLink({ requestId, memo })
+  }
 
   const balance = useUsdcBalance(signedIn ? profile?.address : undefined)
   const vaults = useVaults(signedIn)
@@ -67,7 +104,13 @@ function Shell() {
         balanceFormatted={balance.formatted}
         positions={positions.data}
       />
-      <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
+      <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} onOpenPayLink={openPayLink} />
+      <PayLinkSheet
+        requestId={activePayLink?.requestId ?? null}
+        memoHint={activePayLink?.memo}
+        usdcBalanceRaw={balance.raw}
+        onClose={closePayLink}
+      />
       <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
       <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
       <SecuritySheet open={securityOpen} onClose={() => setSecurityOpen(false)} />
@@ -243,7 +286,13 @@ function Shell() {
             balanceFormatted={balance.formatted}
             positions={positions.data}
           />
-          <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} />
+          <ReceiveSheet open={receiveOpen} onClose={() => setReceiveOpen(false)} onOpenPayLink={openPayLink} />
+          <PayLinkSheet
+            requestId={activePayLink?.requestId ?? null}
+            memoHint={activePayLink?.memo}
+            usdcBalanceRaw={balance.raw}
+            onClose={closePayLink}
+          />
           <DepositSheet vault={depositVault} onClose={() => setDepositVault(null)} />
           <WithdrawSheet position={withdrawPosition} onClose={() => setWithdrawPosition(null)} />
           <SecuritySheet open={securityOpen} onClose={() => setSecurityOpen(false)} />

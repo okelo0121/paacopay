@@ -47,7 +47,7 @@ describe('splitAddress', () => {
 describe('Receive sheet', () => {
   it('opens on Arc Testnet with the QR, the address, the Arc-only warning and a copy button', () => {
     renderSheet()
-    expect(screen.getByRole('tab', { name: /Arc Testnet/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /^Arc$/ }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByTitle('Your wallet address')).toBeTruthy()
     expect(screen.getByLabelText(`Your address ${ADDRESS}`)).toBeTruthy()
     expect(screen.getByText(/Arc Testnet network only/)).toBeTruthy()
@@ -56,7 +56,7 @@ describe('Receive sheet', () => {
 
   it('shows the other-chains flow with Arc as the asset to receive', () => {
     renderSheet()
-    fireEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Bridge/ }))
     expect(screen.getByText('Asset to deposit')).toBeTruthy()
     expect(screen.getByText('Select asset')).toBeTruthy()
     expect(screen.getByText('Asset to receive')).toBeTruthy()
@@ -65,7 +65,7 @@ describe('Receive sheet', () => {
 
   it('says so plainly when the browser has no wallet', async () => {
     renderSheet()
-    fireEvent.click(screen.getByRole('tab', { name: /Other chains/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Bridge/ }))
     fireEvent.click(screen.getByText('Select asset'))
     const baseOption = await screen.findByText('Base Sepolia', { selector: 'span' })
     fireEvent.click(baseOption.closest('button') as HTMLElement)

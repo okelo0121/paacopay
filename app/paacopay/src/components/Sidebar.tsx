@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { Logo } from '@/components/Logo'
 import { formatApy } from '@/lib/earn-model'
 import { splitUsd } from '@/lib/money-format'
+import { useMyPaacoHandle } from '@/hooks/usePaacoHandle'
 import { PAACO_LANDING_PAGE_URL } from '@/lib/urls'
 import { useSession } from '@/state/session'
 import { originFromEvent, useTheme } from '@/state/theme'
@@ -171,11 +172,12 @@ export function Sidebar({
   const { profile, signOut } = useSession()
   const { resolved, setChoice } = useTheme()
   const [copied, setCopied] = useState(false)
+  const myHandle = useMyPaacoHandle(profile?.address).data
 
   const copy = async () => {
     if (!profile) return
     try {
-      await navigator.clipboard.writeText(profile.address)
+      await navigator.clipboard.writeText(myHandle ? `@${myHandle}` : profile.address)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
@@ -317,8 +319,15 @@ export function Sidebar({
             >
               <span className="display text-base font-bold">p</span>
             </span>
-            <span className="mono min-w-0 flex-1 truncate text-xs font-semibold" title={profile.address}>
-              {short}
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold" title={profile.address}>
+              {myHandle ? (
+                <span>
+                  <span style={{ color: 'var(--red)' }}>@</span>
+                  {myHandle}
+                </span>
+              ) : (
+                <span className="mono">{short}</span>
+              )}
             </span>
             <button
               type="button"
