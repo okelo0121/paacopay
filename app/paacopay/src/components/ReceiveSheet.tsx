@@ -391,7 +391,24 @@ export function ReceiveSheet({
                     </p>
                   )}
 
-                  {handleError && <Banner tone="error">{handleError}</Banner>}
+                  {handleError && (
+                    <Banner tone="error">
+                      <span>{handleError}</span>
+                      {/faucet|test USDC|network fee/i.test(handleError) && (
+                        <>
+                          {' '}
+                          <a
+                            href={FAUCET_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold underline"
+                          >
+                            Get test USDC
+                          </a>
+                        </>
+                      )}
+                    </Banner>
+                  )}
 
                   <Button
                     full
@@ -588,7 +605,24 @@ export function ReceiveSheet({
                   </div>
                 </div>
 
-                {linkError && <Banner tone="error">{linkError}</Banner>}
+                {linkError && (
+                  <Banner tone="error">
+                    <span>{linkError}</span>
+                    {/faucet|test USDC|network fee/i.test(linkError) && (
+                      <>
+                        {' '}
+                        <a
+                          href={FAUCET_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-bold underline"
+                        >
+                          Get test USDC
+                        </a>
+                      </>
+                    )}
+                  </Banner>
+                )}
 
                 <Button
                   full

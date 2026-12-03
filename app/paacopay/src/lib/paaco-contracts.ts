@@ -199,13 +199,57 @@ export interface PasskeyCallOutcome {
   logs: ReadonlyArray<{ address: Hex; data: Hex; topics: readonly Hex[] }>
 }
 
+function isUserCancellation(error: unknown): boolean {
+  const name = error instanceof Error ? error.name : ''
+  const message = error instanceof Error ? error.message : String(error)
+  return name === 'NotAllowedError' || /user rejected|denied|cancelled|canceled|aborted/i.test(message)
+}
+
+function isPaymasterRejection(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return /paymaster|AA3\d|sponsor|policy|pm_getPaymaster|gas station|quota|limit/i.test(message)
+}
+
 async function sendPasskeyCalls(
   wallet: Wallet,
   calls: Array<{ to: Hex; data: Hex; value?: bigint }>,
+  options?: { sponsorGas?: boolean },
 ): Promise<PasskeyCallOutcome> {
-  const userOpHash = await wallet.bundlerClient.sendUserOperation({
-    calls: calls.map((c) => ({ to: c.to, data: c.data, value: c.value ?? 0n })),
-  })
+  const normalizedCalls = calls.map((c) => ({ to: c.to, data: c.data, value: c.value ?? 0n }))
+
+  let userOpHash: Hex
+  if (options?.sponsorGas) {
+    try {
+      // Sponsor onboarding/receive writes via Circle Gas Station so fresh 0-USDC wallets can claim @handles and create pay links.
+      userOpHash = await wallet.bundlerClient.sendUserOperation({
+        calls: normalizedCalls,
+        paymaster: true,
+      })
+    } catch (caught) {
+      if (isUserCancellation(caught) || !isPaymasterRejection(caught)) {
+        throw caught
+      }
+      // Paymaster policy rejected or unavailable: fall back to user-paid Arc USDC gas.
+      try {
+        userOpHash = await wallet.bundlerClient.sendUserOperation({
+          calls: normalizedCalls,
+        })
+      } catch (fallbackError) {
+        const msg = fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+        if (/AA21|prefund|insufficient funds for gas/i.test(msg)) {
+          throw new Error(
+            'Your wallet needs a little test USDC (about 0.05 USDC) to pay the Arc network fee. Tap "Get test USDC" below to fund it for free.',
+          )
+        }
+        throw fallbackError
+      }
+    }
+  } else {
+    userOpHash = await wallet.bundlerClient.sendUserOperation({
+      calls: normalizedCalls,
+    })
+  }
+
   const { success, receipt, actualGasCost } = await wallet.bundlerClient.waitForUserOperationReceipt({
     hash: userOpHash,
   })
@@ -213,7 +257,10 @@ async function sendPasskeyCalls(
     throw new Error('Transaction reverted onchain. Check your balance and inputs, then try again.')
   }
   const txHash = receipt.transactionHash
-  const feeUsdc = typeof actualGasCost === 'bigint' && actualGasCost > 0n ? gasCostToUsdc(actualGasCost) : undefined
+  const feeUsdc =
+    !options?.sponsorGas && typeof actualGasCost === 'bigint' && actualGasCost > 0n
+      ? gasCostToUsdc(actualGasCost)
+      : undefined
   return {
     txHash,
     explorerUrl: buildTxExplorerUrl(ARC_TESTNET_ID, txHash),
@@ -222,7 +269,7 @@ async function sendPasskeyCalls(
   }
 }
 
-/** Claims or replaces the active `@handle` on `PaacoHandleRegistry` with one passkey tap. */
+/** Claims or replaces the active `@handle` on `PaacoHandleRegistry` with one passkey tap (gas-sponsored with USDC fallback). */
 export async function claimPaacoHandle(wallet: Wallet, rawHandle: string) {
   const clean = normalizeHandleInput(rawHandle)
   if (!isValidHandleFormat(clean)) {
@@ -233,7 +280,7 @@ export async function claimPaacoHandle(wallet: Wallet, rawHandle: string) {
     functionName: 'claimHandle',
     args: [clean],
   })
-  return sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.handleRegistry, data }])
+  return sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.handleRegistry, data }], { sponsorGas: true })
 }
 
 /** Releases the wallet's active `@handle` on `PaacoHandleRegistry`. */
@@ -242,10 +289,10 @@ export async function releasePaacoHandle(wallet: Wallet) {
     abi: PAACO_HANDLE_REGISTRY_ABI,
     functionName: 'releaseHandle',
   })
-  return sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.handleRegistry, data }])
+  return sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.handleRegistry, data }], { sponsorGas: true })
 }
 
-/** Creates an onchain payment request on `PaacoPayLinks` and extracts the new `requestId` from logs. */
+/** Creates an onchain payment request on `PaacoPayLinks` and extracts the new `requestId` from logs (gas-sponsored with USDC fallback). */
 export async function createPaacoPayLink(
   wallet: Wallet,
   params: {
@@ -266,7 +313,7 @@ export async function createPaacoPayLink(
     functionName: 'createRequest',
     args: [tokenAddr, rawAmount, expiresAt, memo],
   })
-  const outcome = await sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.payLinks, data }])
+  const outcome = await sendPasskeyCalls(wallet, [{ to: PAACO_CONTRACTS.payLinks, data }], { sponsorGas: true })
 
   let requestId: Hex | undefined
   for (const log of outcome.logs) {

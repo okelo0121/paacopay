@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   buildPayLinkUrl,
+  claimPaacoHandle,
   isValidHandleFormat,
   looksLikeHandleInput,
   normalizeHandleInput,
@@ -40,5 +41,27 @@ describe('Paaco Pay contract helpers', () => {
     const url = buildPayLinkUrl(id, 'Dinner split')
     expect(url).toContain(`pay=${id}`)
     expect(url).toContain('m=Dinner+split')
+  })
+
+  it('sponsors claimPaacoHandle via paymaster and falls back to user-paid gas if paymaster rejects', async () => {
+    const sendUserOperation = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('AA33 paymaster policy rejected'))
+      .mockResolvedValueOnce(`0x${'11'.repeat(32)}`)
+    const waitForUserOperationReceipt = vi.fn().mockResolvedValue({
+      success: true,
+      receipt: { transactionHash: `0x${'22'.repeat(32)}`, logs: [] },
+      actualGasCost: 1000n,
+    })
+    const fakeWallet = {
+      address: '0xAabbeF1D3971c710276ed41eC791BbE14CdB8E88',
+      bundlerClient: { sendUserOperation, waitForUserOperationReceipt },
+    }
+
+    const res = await claimPaacoHandle(fakeWallet as never, '@alice_arc')
+    expect(sendUserOperation).toHaveBeenCalledTimes(2)
+    expect(sendUserOperation.mock.calls[0][0]).toMatchObject({ paymaster: true })
+    expect(sendUserOperation.mock.calls[1][0]).not.toHaveProperty('paymaster')
+    expect(res.txHash).toBe(`0x${'22'.repeat(32)}`)
   })
 })
